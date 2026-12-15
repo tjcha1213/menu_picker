@@ -9,7 +9,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="delivery.css">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -35,6 +37,68 @@
       <div class="hero-sticker" aria-hidden="true">
         <span>Zero</span><strong>debates</strong><small>100% delicious</small>
       </div>
+    </section>
+
+    <section class="delivery-section" aria-labelledby="delivery-title">
+      <div class="delivery-heading">
+        <div>
+          <p class="eyebrow">Delivery near you</p>
+          <h2 id="delivery-title">Pick a place, not a debate</h2>
+        </div>
+        <p>Choose a delivery location. We’ll map nearby restaurants marked for delivery, then pick one for you.</p>
+      </div>
+
+      <form class="location-form" id="location-form">
+        <label for="location-input">Neighborhood, city, or ZIP</label>
+        <div class="location-search-row">
+          <input id="location-input" name="location" type="search" autocomplete="postal-code" placeholder="Try Cambridge, MA" required>
+          <button class="primary-action" type="submit">Find delivery</button>
+          <button class="secondary-action" id="use-my-location" type="button">Use my location</button>
+        </div>
+        <label class="radius-label" for="delivery-radius">Search radius
+          <span class="select-wrap"><select id="delivery-radius">
+            <option value="1500">1.5 km</option>
+            <option value="3000" selected>3 km</option>
+            <option value="5000">5 km</option>
+          </select></span>
+        </label>
+      </form>
+
+      <div class="location-status" id="location-status" role="status" aria-live="polite">
+        <span aria-hidden="true">📍</span>
+        <p><strong>Where’s dinner headed?</strong><br>Search a location to load delivery spots.</p>
+      </div>
+
+      <div class="delivery-layout">
+        <div class="map-shell">
+          <div id="delivery-map" aria-label="Interactive map of the selected location and nearby delivery restaurants"></div>
+          <div class="map-placeholder" id="map-placeholder"><span>🗺️</span><strong>Your dinner map will appear here</strong></div>
+        </div>
+        <div class="restaurant-panel">
+          <div class="restaurant-panel-heading">
+            <div><p class="eyebrow">In the running</p><h3>Delivery spots</h3></div>
+            <span id="restaurant-count">0 places</span>
+          </div>
+          <div class="restaurant-list" id="restaurant-list">
+            <p class="restaurant-empty">The contenders will show up after you choose a location.</p>
+          </div>
+          <button class="delivery-pick-button" id="pick-restaurant" type="button" disabled>
+            <span>Pick a delivery spot</span><small>let fate order</small>
+          </button>
+        </div>
+      </div>
+
+      <article class="delivery-result" id="delivery-result" hidden>
+        <div class="delivery-result-emoji" id="delivery-result-emoji" aria-hidden="true">🍽️</div>
+        <div>
+          <p class="eyebrow">Tonight’s delivery pick</p>
+          <h3 id="delivery-result-name">Restaurant</h3>
+          <p id="delivery-result-detail"></p>
+          <div class="delivery-result-meta" id="delivery-result-meta"></div>
+        </div>
+        <a class="primary-action directions-link" id="delivery-directions" href="#" target="_blank" rel="noopener">View on map</a>
+      </article>
+      <p class="delivery-note">Restaurant and delivery details come from OpenStreetMap contributors and may be incomplete. Confirm delivery availability with the restaurant before ordering.</p>
     </section>
 
     <section class="picker" aria-labelledby="picker-title">
@@ -173,6 +237,7 @@
     <p><strong>Dinner Roulette</strong> — made for hungry, indecisive people.</p>
     <button id="footer-spin" type="button">One more spin</button>
   </footer>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="script.js"></script>
 </body>
 </html>
