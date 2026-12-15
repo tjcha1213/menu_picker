@@ -82,11 +82,11 @@ function distanceKm(lat1,lon1,lat2,lon2){
 
 async function fetchRestaurants(cuisine){
   const location=state.location;
-  const key=`roulette-restaurants:${location.lat.toFixed(3)}:${location.lon.toFixed(3)}:${cuisine.name}`;
+  const key=`roulette-restaurants-v2:${location.lat.toFixed(3)}:${location.lon.toFixed(3)}:${cuisine.name}`;
   const cached=cacheRead(key,30*60*1000);
   if(cached)return cached;
   const query=`[out:json][timeout:25];
-    nwr(around:5000,${location.lat},${location.lon})["amenity"~"^(restaurant|fast_food|cafe)$"]["delivery"~"^(yes|only)$"]["cuisine"~"${cuisine.regex}",i];
+    nwr(around:8000,${location.lat},${location.lon})["amenity"~"^(restaurant|fast_food|cafe)$"]["cuisine"~"${cuisine.regex}",i];
     out center tags;`;
   const endpoints=[regionalEndpoint(location),'https://overpass-api.de/api/interpreter'].filter(Boolean);
   let data;
@@ -107,7 +107,7 @@ async function fetchRestaurants(cuisine){
     if(seen.has(identity))return null;
     seen.add(identity);
     return{id:`${element.type}-${element.id}`,name:tags.name,lat:Number(lat),lon:Number(lon),tags,distance:distanceKm(location.lat,location.lon,Number(lat),Number(lon))};
-  }).filter(Boolean).sort((a,b)=>a.distance-b.distance).slice(0,30);
+  }).filter(Boolean).sort((a,b)=>a.distance-b.distance).slice(0,40);
   cacheWrite(key,restaurants);
   return restaurants;
 }
@@ -127,6 +127,8 @@ function initMap(){
 
 function selectPlace(restaurant){
   state.selected=restaurant;
+  $('#place-sidebar').classList.remove('confirmed');
+  $('#alerted-message').setAttribute('aria-hidden','true');
   document.querySelectorAll('[data-place]').forEach((card)=>card.classList.toggle('active',card.dataset.place===restaurant.id));
   state.restaurants.forEach((item,index)=>state.markers.get(item.id)?.setIcon(mapIcon(index+1,item.id===restaurant.id?'selected':'place')));
   state.map.flyTo([restaurant.lat,restaurant.lon],16,{duration:.7});
@@ -137,12 +139,11 @@ function selectPlace(restaurant){
   const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
   $('#place-illustration').textContent=emoji;
   $('#place-name').textContent=restaurant.name;
-  $('#place-description').textContent=address||`A nearby ${cuisine} option marked for delivery.`;
-  const details=[['Cuisine',cuisine],['Distance',`${restaurant.distance.toFixed(1)} km away`],['Delivery',tags.delivery==='only'?'Delivery only':'Marked available'],tags.opening_hours&&['Hours',tags.opening_hours]].filter(Boolean);
+  $('#place-description').textContent=address||`A nearby place serving ${cuisine}.`;
+  const deliveryStatus=tags.delivery==='only'?'Delivery only':tags.delivery==='yes'?'Marked available':'Confirm availability';
+  const details=[['Cuisine',cuisine],['Distance',`${restaurant.distance.toFixed(1)} km away`],['Delivery',deliveryStatus],tags.opening_hours&&['Hours',tags.opening_hours]].filter(Boolean);
   $('#place-meta').innerHTML=details.map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
   $('#select-place').disabled=false;
-  $('#place-details').hidden=false;
-  $('#alerted-message').hidden=true;
 }
 
 function renderMap(){
@@ -163,17 +164,17 @@ function renderMap(){
 function renderPlaces(){
   const places=$('#places');
   if(!state.restaurants.length){
-    places.innerHTML='<p>No delivery restaurants with this cuisine tag were found within 5 km. Try a new round.</p>';
+    places.innerHTML='<p>No restaurants with this cuisine tag were found within 8 km. Try a new round.</p>';
     return;
   }
-  places.innerHTML=state.restaurants.map((restaurant,index)=>`<button class="place-card" type="button" data-place="${restaurant.id}"><strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${restaurant.distance.toFixed(1)} km away · ${escapeHtml(restaurant.tags.cuisine?.replaceAll(';',' · ')||state.cuisine.name)}</span></button>`).join('');
+  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?' · delivery':' · check delivery';return `<button class="place-card" type="button" data-place="${restaurant.id}"><strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${restaurant.distance.toFixed(1)} km away · ${escapeHtml(restaurant.tags.cuisine?.replaceAll(';',' · ')||state.cuisine.name)}${delivery}</span></button>`;}).join('');
 }
 
 async function showCuisine(cuisine){
   const requestId=++state.requestId;
   state.cuisine=cuisine;
   $('#result-title').textContent=cuisine.name;
-  $('#result-subtitle').textContent='Finding nearby delivery restaurants…';
+  $('#result-subtitle').textContent='Finding more nearby places serving this cuisine…';
   $('#wheel-screen').hidden=true;
   $('#map-screen').hidden=false;
   $('#map-loading').hidden=false;
@@ -185,7 +186,7 @@ async function showCuisine(cuisine){
     state.restaurants=restaurants;
     renderMap();renderPlaces();
     if(restaurants.length)selectPlace(restaurants[0]);
-    $('#result-subtitle').textContent=restaurants.length?`${restaurants.length} nearby ${restaurants.length===1?'place':'places'} marked for delivery.`:'No matching delivery spots nearby. Try a new round.';
+    $('#result-subtitle').textContent=restaurants.length?`${restaurants.length} nearby ${restaurants.length===1?'place':'places'} serving ${cuisine.name.toLowerCase()}.`:'No matching restaurants nearby. Try a new round.';
   }catch(error){
     if(requestId!==state.requestId)return;
     state.restaurants=[];
@@ -232,11 +233,11 @@ spinButton.addEventListener('click',spin);
 $('#new-round').addEventListener('click',()=>{
   state.requestId+=1;
   state.selected=null;
+  $('#place-sidebar').classList.remove('confirmed');
+  $('#alerted-message').setAttribute('aria-hidden','true');
   $('#map-screen').hidden=true;
   $('#wheel-screen').hidden=false;
   $('#select-place').disabled=true;
-  $('#place-details').hidden=false;
-  $('#alerted-message').hidden=true;
   spinButton.disabled=!state.location;
   window.scrollTo({top:0,behavior:'smooth'});
 });
@@ -248,7 +249,9 @@ $('#places').addEventListener('click',(event)=>{
 
 $('#select-place').addEventListener('click',()=>{
   if(!state.selected)return;
-  $('#place-details').hidden=true;
   $('#alerted-place').textContent=`${state.selected.name} is the plan for tonight.`;
-  $('#alerted-message').hidden=false;
+  $('#place-sidebar').classList.add('confirmed');
+  $('#alerted-message').setAttribute('aria-hidden','false');
+  $('#alerted-message').focus({preventScroll:true});
+  $('#place-sidebar').scrollIntoView({behavior:'smooth',block:'center'});
 });

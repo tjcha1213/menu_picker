@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="minimal.css">
+  <link rel="stylesheet" href="minimal.css?v=4">
 </head>
 <body>
   <header>
@@ -67,7 +67,7 @@
             <span></span><p>Looking nearby…</p>
           </div>
         </div>
-        <aside class="place-sidebar" aria-live="polite">
+        <aside class="place-sidebar" id="place-sidebar" aria-live="polite">
           <div class="place-details" id="place-details">
             <div class="place-illustration" id="place-illustration" aria-hidden="true">🍽️</div>
             <p class="eyebrow">Tonight’s contender</p>
@@ -76,7 +76,7 @@
             <dl id="place-meta"></dl>
             <button class="select-place" id="select-place" type="button" disabled>Select this place</button>
           </div>
-          <div class="alerted-message" id="alerted-message" hidden>
+          <div class="alerted-message" id="alerted-message" tabindex="-1" aria-hidden="true">
             <span aria-hidden="true">✓</span>
             <p class="eyebrow">Dinner decided</p>
             <h3>TJ has been alerted.</h3>
@@ -86,11 +86,11 @@
       </div>
 
       <div class="places" id="places"></div>
-      <p class="source-note">Delivery and cuisine details come from OpenStreetMap contributors and may be incomplete. Confirm with the restaurant before ordering.</p>
+      <p class="source-note">Cuisine and delivery details come from OpenStreetMap contributors and may be incomplete. Confirm availability with the restaurant before ordering.</p>
     </section>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="script.js"></script>
+  <script src="script.js?v=4"></script>
 </body>
 </html>

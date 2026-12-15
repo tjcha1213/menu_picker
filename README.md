@@ -6,7 +6,7 @@ A minimal, responsive cuisine wheel that helps indecisive people find dinner nea
 
 - Location search and browser geolocation
 - Animated cuisine wheel
-- Nearby restaurants matching the selected cuisine and marked for delivery in OpenStreetMap
+- Up to 40 nearby restaurants matching the selected cuisine, with delivery status shown when available
 - Interactive restaurant map and a one-click new round
 - Responsive desktop and mobile layouts
 - No build step; map and restaurant discovery use OpenStreetMap services
