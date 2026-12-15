@@ -159,6 +159,21 @@ function selectPlace(restaurant){
   $('#select-place').disabled=false;
 }
 
+function updateMapArrows(){
+  const canSwitch=state.restaurants.length>1;
+  $('#previous-place').disabled=!canSwitch;
+  $('#next-place').disabled=!canSwitch;
+}
+
+function cyclePlace(direction){
+  if(state.restaurants.length<2)return;
+  const currentIndex=Math.max(0,state.restaurants.findIndex((restaurant)=>restaurant.id===state.selected?.id));
+  const nextIndex=(currentIndex+direction+state.restaurants.length)%state.restaurants.length;
+  const restaurant=state.restaurants[nextIndex];
+  selectPlace(restaurant);
+  document.querySelector(`[data-place="${restaurant.id}"]`)?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
+}
+
 function selectedPlacePayload(){
   const restaurant=state.selected;
   const tags=restaurant.tags;
@@ -217,9 +232,11 @@ function renderPlaces(){
   const places=$('#places');
   if(!state.restaurants.length){
     places.innerHTML='<p>No restaurants with this cuisine tag were found within 8 km. Try a new round.</p>';
+    updateMapArrows();
     return;
   }
   places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?' · delivery':' · check delivery';return `<button class="place-card" type="button" data-place="${restaurant.id}"><strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${restaurant.distance.toFixed(1)} km away · ${escapeHtml(restaurant.tags.cuisine?.replaceAll(';',' · ')||state.cuisine.name)}${delivery}</span></button>`;}).join('');
+  updateMapArrows();
 }
 
 async function showCuisine(cuisine){
@@ -230,6 +247,8 @@ async function showCuisine(cuisine){
   $('#wheel-screen').hidden=true;
   $('#map-screen').hidden=false;
   $('#map-loading').hidden=false;
+  $('#previous-place').disabled=true;
+  $('#next-place').disabled=true;
   $('#places').innerHTML='';
   window.scrollTo({top:0,behavior:'smooth'});
   if(cuisine.name==='Japanese')openRamenDialog();
@@ -303,6 +322,9 @@ $('#places').addEventListener('click',(event)=>{
   const card=event.target.closest('[data-place]');
   if(card){const restaurant=state.restaurants.find((item)=>item.id===card.dataset.place);if(restaurant)selectPlace(restaurant);}
 });
+
+$('#previous-place').addEventListener('click',()=>cyclePlace(-1));
+$('#next-place').addEventListener('click',()=>cyclePlace(1));
 
 $('#select-place').addEventListener('click',notifyTJ);
 $('#notification-retry').addEventListener('click',notifyTJ);
