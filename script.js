@@ -32,8 +32,20 @@ function cacheWrite(key,value){
 function setLocation(location){
   state.location=location;
   spinButton.disabled=false;
+  $('#use-my-location').disabled=false;
+  $('#use-my-location').textContent='Use my location';
   locationStatus.classList.remove('error');
   locationStatus.textContent=`Ready near ${location.label.split(',').slice(0,2).join(',')}.`;
+}
+
+async function useApproximateLocation(){
+  locationStatus.textContent='Using an approximate location from your connection…';
+  const response=await fetch('https://ipin.pw/api/me',{headers:{Accept:'application/json'}});
+  if(!response.ok)throw new Error('Approximate location is unavailable. Type a city or ZIP instead.');
+  const result=await response.json();
+  if(!Number.isFinite(result.lat)||!Number.isFinite(result.lon))throw new Error('Approximate location is unavailable. Type a city or ZIP instead.');
+  setLocation({lat:Number(result.lat),lon:Number(result.lon),label:[result.city,result.state||result.country].filter(Boolean).join(', ')||'your area'});
+  locationStatus.textContent=`Precise location was unavailable, so we’re using ${[result.city,result.state].filter(Boolean).join(', ')||'your approximate area'}.`;
 }
 
 async function geocode(query){
@@ -185,10 +197,19 @@ locationForm.addEventListener('submit',async(event)=>{
   catch(error){locationStatus.classList.add('error');locationStatus.textContent=error.message;}
 });
 
-$('#use-my-location').addEventListener('click',()=>{
-  if(!navigator.geolocation){locationStatus.classList.add('error');locationStatus.textContent='Location is not available in this browser.';return;}
-  locationStatus.classList.remove('error');locationStatus.textContent='Getting your location…';spinButton.disabled=true;
-  navigator.geolocation.getCurrentPosition(({coords})=>setLocation({lat:coords.latitude,lon:coords.longitude,label:'your current location'}),()=>{locationStatus.classList.add('error');locationStatus.textContent='Location permission was not granted. Type a place instead.';},{timeout:10000,maximumAge:300000});
+$('#use-my-location').addEventListener('click',async()=>{
+  const button=$('#use-my-location');
+  locationStatus.classList.remove('error');locationStatus.textContent='Getting your location…';spinButton.disabled=true;button.disabled=true;button.textContent='Locating…';
+  const fallback=async()=>{
+    try{await useApproximateLocation();}
+    catch(error){button.disabled=false;button.textContent='Use my location';locationStatus.classList.add('error');locationStatus.textContent=error.message;}
+  };
+  if(!navigator.geolocation){await fallback();return;}
+  navigator.geolocation.getCurrentPosition(
+    ({coords})=>setLocation({lat:coords.latitude,lon:coords.longitude,label:'your current location'}),
+    fallback,
+    {enableHighAccuracy:true,timeout:12000,maximumAge:300000}
+  );
 });
 
 spinButton.addEventListener('click',spin);
