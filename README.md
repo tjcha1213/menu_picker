@@ -8,8 +8,16 @@ A minimal, responsive cuisine wheel that helps indecisive people find dinner nea
 - Animated cuisine wheel
 - Up to 40 nearby restaurants matching the selected cuisine, with delivery status shown when available
 - Interactive restaurant map and a one-click new round
+- GitHub issue notification when a restaurant is selected
 - Responsive desktop and mobile layouts
 - No build step; map and restaurant discovery use OpenStreetMap services
+
+## GitHub notification setup
+
+The notification endpoint runs as a Vercel Function in `api/notify.mjs`. Add a
+fine-grained GitHub token to the Vercel project as `GITHUB_ISSUES_TOKEN`. Limit
+the token to the `tjcha1213/menu_picker` repository with **Issues: Read and
+write** permission. Never expose this token in browser code or commit it.
 
 ## Local preview
 

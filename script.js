@@ -17,6 +17,8 @@ const locationStatus=$('#location-status');
 const spinButton=$('#spin-button');
 const wheel=$('#wheel');
 const ramenDialog=$('#ramen-dialog');
+const NOTIFY_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/notify':'https://menu-picker-notify.vercel.app/api/notify';
+let notificationPending=false;
 
 function openRamenDialog(){
   if(typeof ramenDialog.showModal==='function')ramenDialog.showModal();
@@ -157,6 +159,47 @@ function selectPlace(restaurant){
   $('#select-place').disabled=false;
 }
 
+function selectedPlacePayload(){
+  const restaurant=state.selected;
+  const tags=restaurant.tags;
+  const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
+  return{
+    name:restaurant.name,
+    cuisine:(tags.cuisine||state.cuisine.name).replaceAll(';',' · ').replaceAll('_',' '),
+    distance:`${restaurant.distance.toFixed(1)} km away`,
+    address,
+    mapUrl:`https://www.openstreetmap.org/?mlat=${restaurant.lat}&mlon=${restaurant.lon}#map=17/${restaurant.lat}/${restaurant.lon}`
+  };
+}
+
+async function notifyTJ(){
+  if(!state.selected||notificationPending)return;
+  notificationPending=true;
+  const selectedName=state.selected.name;
+  $('#notification-icon').textContent='…';
+  $('#notification-title').textContent='Notifying TJ…';
+  $('#alerted-place').textContent=`${selectedName} is the plan for tonight.`;
+  $('#notification-link').hidden=true;
+  $('#notification-retry').hidden=true;
+  $('#place-sidebar').classList.add('confirmed');
+  $('#alerted-message').setAttribute('aria-hidden','false');
+  $('#alerted-message').focus({preventScroll:true});
+  $('#place-sidebar').scrollIntoView({behavior:'smooth',block:'center'});
+  try{
+    const response=await fetch(NOTIFY_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(selectedPlacePayload())});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(result.error||'The notification could not be sent.');
+    $('#notification-icon').textContent='✓';
+    $('#notification-title').textContent='TJ has been notified.';
+    if(result.url){$('#notification-link').href=result.url;$('#notification-link').hidden=false;}
+  }catch(error){
+    $('#notification-icon').textContent='!';
+    $('#notification-title').textContent='Dinner is saved.';
+    $('#alerted-place').textContent=`${selectedName} is the plan, but TJ’s GitHub notification did not send. ${error.message}`;
+    $('#notification-retry').hidden=false;
+  }finally{notificationPending=false;}
+}
+
 function renderMap(){
   initMap();
   if(state.locationMarker)state.locationMarker.remove();
@@ -263,11 +306,5 @@ $('#places').addEventListener('click',(event)=>{
   if(card){const restaurant=state.restaurants.find((item)=>item.id===card.dataset.place);if(restaurant)selectPlace(restaurant);}
 });
 
-$('#select-place').addEventListener('click',()=>{
-  if(!state.selected)return;
-  $('#alerted-place').textContent=`${state.selected.name} is the plan for tonight.`;
-  $('#place-sidebar').classList.add('confirmed');
-  $('#alerted-message').setAttribute('aria-hidden','false');
-  $('#alerted-message').focus({preventScroll:true});
-  $('#place-sidebar').scrollIntoView({behavior:'smooth',block:'center'});
-});
+$('#select-place').addEventListener('click',notifyTJ);
+$('#notification-retry').addEventListener('click',notifyTJ);

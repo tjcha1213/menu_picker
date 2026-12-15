@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="minimal.css?v=5">
+  <link rel="stylesheet" href="minimal.css?v=6">
 </head>
 <body>
   <header>
@@ -77,10 +77,12 @@
             <button class="select-place" id="select-place" type="button" disabled>Select this place</button>
           </div>
           <div class="alerted-message" id="alerted-message" tabindex="-1" aria-hidden="true">
-            <span aria-hidden="true">✓</span>
+            <span id="notification-icon" aria-hidden="true">…</span>
             <p class="eyebrow">Dinner decided</p>
-            <h3>TJ has been notified.</h3>
+            <h3 id="notification-title">Notifying TJ…</h3>
             <p id="alerted-place"></p>
+            <a class="notification-link" id="notification-link" href="#" target="_blank" rel="noopener" hidden>View GitHub notification</a>
+            <button class="notification-retry" id="notification-retry" type="button" hidden>Try notification again</button>
           </div>
         </aside>
       </div>
@@ -100,6 +102,6 @@
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="script.js?v=5"></script>
+  <script src="script.js?v=6"></script>
 </body>
 </html>
