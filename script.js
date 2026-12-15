@@ -179,7 +179,6 @@ async function notifyTJ(){
   $('#notification-icon').textContent='…';
   $('#notification-title').textContent='Notifying TJ…';
   $('#alerted-place').textContent=`${selectedName} is the plan for tonight.`;
-  $('#notification-link').hidden=true;
   $('#notification-retry').hidden=true;
   $('#place-sidebar').classList.add('confirmed');
   $('#alerted-message').setAttribute('aria-hidden','false');
@@ -191,7 +190,6 @@ async function notifyTJ(){
     if(!response.ok)throw new Error(result.error||'The notification could not be sent.');
     $('#notification-icon').textContent='✓';
     $('#notification-title').textContent='TJ has been notified.';
-    if(result.url){$('#notification-link').href=result.url;$('#notification-link').hidden=false;}
   }catch(error){
     $('#notification-icon').textContent='!';
     $('#notification-title').textContent='Dinner is saved.';
