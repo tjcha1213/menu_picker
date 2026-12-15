@@ -18,9 +18,14 @@ jobs:
         uses: actions/github-script@v8
         with:
           script: |
+            const restaurant = context.payload.issue.title
+              .replace(/^Dinner picked:\s*/, '')
+              .replace(/[\r\n]/g, ' ')
+              .replaceAll('@', '@\u200b')
+              .slice(0, 120);
             await github.rest.issues.createComment({
               owner: context.repo.owner,
               repo: context.repo.repo,
               issue_number: context.issue.number,
-              body: '@tjcha1213 🍽️ A new restaurant has been selected in Dinner Roulette.'
+              body: `@tjcha1213 🍽️ Dinner is decided: ${restaurant}`
             });
