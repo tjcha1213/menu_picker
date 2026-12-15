@@ -60,11 +60,29 @@
         <button class="new-round" id="new-round" type="button">New round</button>
       </div>
 
-      <div class="map-frame">
-        <div id="restaurant-map" aria-label="Map of nearby restaurants serving the selected cuisine"></div>
-        <div class="map-loading" id="map-loading" role="status" aria-live="polite">
-          <span></span><p>Looking nearby…</p>
+      <div class="map-layout">
+        <div class="map-frame">
+          <div id="restaurant-map" aria-label="Map of nearby restaurants serving the selected cuisine"></div>
+          <div class="map-loading" id="map-loading" role="status" aria-live="polite">
+            <span></span><p>Looking nearby…</p>
+          </div>
         </div>
+        <aside class="place-sidebar" aria-live="polite">
+          <div class="place-details" id="place-details">
+            <div class="place-illustration" id="place-illustration" aria-hidden="true">🍽️</div>
+            <p class="eyebrow">Tonight’s contender</p>
+            <h3 id="place-name">Choose a place</h3>
+            <p id="place-description">Tap a numbered marker or restaurant card to see its details.</p>
+            <dl id="place-meta"></dl>
+            <button class="select-place" id="select-place" type="button" disabled>Select this place</button>
+          </div>
+          <div class="alerted-message" id="alerted-message" hidden>
+            <span aria-hidden="true">✓</span>
+            <p class="eyebrow">Dinner decided</p>
+            <h3>TJ has been alerted.</h3>
+            <p id="alerted-place"></p>
+          </div>
+        </aside>
       </div>
 
       <div class="places" id="places"></div>

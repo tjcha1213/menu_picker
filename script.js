@@ -9,7 +9,7 @@ const cuisines = [
   {name:'Mediterranean',regex:'mediterranean|greek|lebanese|middle_eastern|turkish'}
 ];
 
-const state={location:null,cuisine:null,restaurants:[],map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0};
+const state={location:null,cuisine:null,restaurants:[],selected:null,map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0};
 const $=(selector)=>document.querySelector(selector);
 const locationForm=$('#location-form');
 const locationInput=$('#location-input');
@@ -113,7 +113,8 @@ async function fetchRestaurants(cuisine){
 }
 
 function mapIcon(content,type='place'){
-  return L.divIcon({className:'',html:`<div class="map-pin ${type==='home'?'home':''}">${content}</div>`,iconSize:[32,32],iconAnchor:[16,16],popupAnchor:[0,-18]});
+  const markerClass=type==='home'?'home':type==='selected'?'selected':'';
+  return L.divIcon({className:'',html:`<div class="map-pin ${markerClass}">${content}</div>`,iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-19]});
 }
 
 function initMap(){
@@ -125,9 +126,23 @@ function initMap(){
 }
 
 function selectPlace(restaurant){
+  state.selected=restaurant;
   document.querySelectorAll('[data-place]').forEach((card)=>card.classList.toggle('active',card.dataset.place===restaurant.id));
+  state.restaurants.forEach((item,index)=>state.markers.get(item.id)?.setIcon(mapIcon(index+1,item.id===restaurant.id?'selected':'place')));
   state.map.flyTo([restaurant.lat,restaurant.lon],16,{duration:.7});
   state.markers.get(restaurant.id)?.openPopup();
+  const tags=restaurant.tags;
+  const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
+  const cuisine=(tags.cuisine||state.cuisine.name).replaceAll(';',' · ').replaceAll('_',' ');
+  const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
+  $('#place-illustration').textContent=emoji;
+  $('#place-name').textContent=restaurant.name;
+  $('#place-description').textContent=address||`A nearby ${cuisine} option marked for delivery.`;
+  const details=[['Cuisine',cuisine],['Distance',`${restaurant.distance.toFixed(1)} km away`],['Delivery',tags.delivery==='only'?'Delivery only':'Marked available'],tags.opening_hours&&['Hours',tags.opening_hours]].filter(Boolean);
+  $('#place-meta').innerHTML=details.map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
+  $('#select-place').disabled=false;
+  $('#place-details').hidden=false;
+  $('#alerted-message').hidden=true;
 }
 
 function renderMap(){
@@ -169,6 +184,7 @@ async function showCuisine(cuisine){
     if(requestId!==state.requestId)return;
     state.restaurants=restaurants;
     renderMap();renderPlaces();
+    if(restaurants.length)selectPlace(restaurants[0]);
     $('#result-subtitle').textContent=restaurants.length?`${restaurants.length} nearby ${restaurants.length===1?'place':'places'} marked for delivery.`:'No matching delivery spots nearby. Try a new round.';
   }catch(error){
     if(requestId!==state.requestId)return;
@@ -215,8 +231,12 @@ $('#use-my-location').addEventListener('click',async()=>{
 spinButton.addEventListener('click',spin);
 $('#new-round').addEventListener('click',()=>{
   state.requestId+=1;
+  state.selected=null;
   $('#map-screen').hidden=true;
   $('#wheel-screen').hidden=false;
+  $('#select-place').disabled=true;
+  $('#place-details').hidden=false;
+  $('#alerted-message').hidden=true;
   spinButton.disabled=!state.location;
   window.scrollTo({top:0,behavior:'smooth'});
 });
@@ -224,4 +244,11 @@ $('#new-round').addEventListener('click',()=>{
 $('#places').addEventListener('click',(event)=>{
   const card=event.target.closest('[data-place]');
   if(card){const restaurant=state.restaurants.find((item)=>item.id===card.dataset.place);if(restaurant)selectPlace(restaurant);}
+});
+
+$('#select-place').addEventListener('click',()=>{
+  if(!state.selected)return;
+  $('#place-details').hidden=true;
+  $('#alerted-place').textContent=`${state.selected.name} is the plan for tonight.`;
+  $('#alerted-message').hidden=false;
 });
