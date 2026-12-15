@@ -16,6 +16,17 @@ const locationInput=$('#location-input');
 const locationStatus=$('#location-status');
 const spinButton=$('#spin-button');
 const wheel=$('#wheel');
+const ramenDialog=$('#ramen-dialog');
+
+function openRamenDialog(){
+  if(typeof ramenDialog.showModal==='function')ramenDialog.showModal();
+  else ramenDialog.setAttribute('open','');
+}
+
+function closeRamenDialog(){
+  if(typeof ramenDialog.close==='function'&&ramenDialog.open)ramenDialog.close();
+  else ramenDialog.removeAttribute('open');
+}
 
 function escapeHtml(value=''){
   return String(value).replace(/[&<>'"]/g,(character)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));
@@ -180,6 +191,7 @@ async function showCuisine(cuisine){
   $('#map-loading').hidden=false;
   $('#places').innerHTML='';
   window.scrollTo({top:0,behavior:'smooth'});
+  if(cuisine.name==='Japanese')openRamenDialog();
   try{
     const restaurants=await fetchRestaurants(cuisine);
     if(requestId!==state.requestId)return;
@@ -231,6 +243,7 @@ $('#use-my-location').addEventListener('click',async()=>{
 
 spinButton.addEventListener('click',spin);
 $('#new-round').addEventListener('click',()=>{
+  closeRamenDialog();
   state.requestId+=1;
   state.selected=null;
   $('#place-sidebar').classList.remove('confirmed');
@@ -241,6 +254,9 @@ $('#new-round').addEventListener('click',()=>{
   spinButton.disabled=!state.location;
   window.scrollTo({top:0,behavior:'smooth'});
 });
+
+$('#ramen-close').addEventListener('click',closeRamenDialog);
+$('#ramen-continue').addEventListener('click',closeRamenDialog);
 
 $('#places').addEventListener('click',(event)=>{
   const card=event.target.closest('[data-place]');
