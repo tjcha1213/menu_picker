@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ff5a36">
+  <meta name="description" content="Dinner Roulette is a playful menu picker for ending the what-should-we-eat debate.">
+  <title>Dinner Roulette — Menu Picker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="grain" aria-hidden="true"></div>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Dinner Roulette home">
+      <span class="brand-mark" aria-hidden="true">✦</span>
+      <span>Dinner <em>Roulette</em></span>
+    </a>
+    <p>Decision-free dining</p>
+    <button class="favorites-button" id="favorites-button" type="button" aria-label="Show favorite dishes">
+      <span aria-hidden="true">♥</span> <b id="favorite-count">0</b>
+    </button>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow">Tonight’s most important decision</p>
+        <h1 id="hero-title">What are we <em>eating?</em></h1>
+        <p class="hero-deck">Set the mood, give the wheel a whirl, and let fate handle dinner.</p>
+        <div class="doodle-line" aria-hidden="true"><span>hungry</span><i></i><span>happy</span></div>
+      </div>
+      <div class="hero-sticker" aria-hidden="true">
+        <span>Zero</span><strong>debates</strong><small>100% delicious</small>
+      </div>
+    </section>
+
+    <section class="picker" aria-labelledby="picker-title">
+      <div class="controls-panel">
+        <div class="panel-heading">
+          <span>01</span>
+          <div><p class="eyebrow">Choose your vibe</p><h2 id="picker-title">Set the table</h2></div>
+        </div>
+
+        <fieldset class="mood-picker">
+          <legend>Tonight I want something…</legend>
+          <div class="chip-group" id="mood-options">
+            <button class="filter-chip active" type="button" data-mood="any" aria-pressed="true"><span>✨</span> Anything</button>
+            <button class="filter-chip" type="button" data-mood="cozy" aria-pressed="false"><span>🫕</span> Cozy</button>
+            <button class="filter-chip" type="button" data-mood="fresh" aria-pressed="false"><span>🥬</span> Fresh</button>
+            <button class="filter-chip" type="button" data-mood="bold" aria-pressed="false"><span>🌶️</span> Bold</button>
+            <button class="filter-chip" type="button" data-mood="fun" aria-pressed="false"><span>🎉</span> Fun</button>
+          </div>
+        </fieldset>
+
+        <div class="select-grid">
+          <label>Diet
+            <span class="select-wrap"><select id="diet-filter">
+              <option value="any">No preference</option>
+              <option value="vegetarian">Vegetarian</option>
+              <option value="vegan">Vegan</option>
+              <option value="gluten-free">Gluten-free</option>
+            </select></span>
+          </label>
+          <label>Time
+            <span class="select-wrap"><select id="time-filter">
+              <option value="any">Any amount</option>
+              <option value="quick">Under 25 min</option>
+              <option value="medium">Under 45 min</option>
+              <option value="slow">Make a project</option>
+            </select></span>
+          </label>
+          <label>Budget
+            <span class="select-wrap"><select id="budget-filter">
+              <option value="any">Any budget</option>
+              <option value="1">$ · Thrifty</option>
+              <option value="2">$$ · Treat yourself</option>
+              <option value="3">$$$ · Go big</option>
+            </select></span>
+          </label>
+          <label>Plan
+            <span class="select-wrap"><select id="plan-filter">
+              <option value="any">Cook or order</option>
+              <option value="cook">Cook at home</option>
+              <option value="order">Order out</option>
+            </select></span>
+          </label>
+        </div>
+
+        <div class="match-count" aria-live="polite"><strong id="match-count">18</strong><span>delicious possibilities</span></div>
+        <button class="reset-button" id="reset-filters" type="button">Reset my choices</button>
+      </div>
+
+      <div class="wheel-panel">
+        <div class="panel-heading inverse">
+          <span>02</span>
+          <div><p class="eyebrow">Trust the universe</p><h2>Spin for dinner</h2></div>
+        </div>
+        <div class="wheel-stage">
+          <div class="wheel-pointer" aria-hidden="true"></div>
+          <div class="wheel" id="wheel" aria-hidden="true">
+            <span class="wheel-word word-1">tacos</span>
+            <span class="wheel-word word-2">pasta</span>
+            <span class="wheel-word word-3">curry</span>
+            <span class="wheel-word word-4">pizza</span>
+            <span class="wheel-word word-5">bowls</span>
+            <span class="wheel-word word-6">soup</span>
+            <div class="wheel-center">?</div>
+          </div>
+          <button class="spin-button" id="spin-button" type="button"><span>Pick my dinner</span><small>tap to spin</small></button>
+        </div>
+        <p class="wheel-note" id="wheel-note">Your dinner destiny awaits.</p>
+      </div>
+    </section>
+
+    <section class="result-section" id="result-section" aria-labelledby="result-title" hidden>
+      <div class="confetti" aria-hidden="true"></div>
+      <div class="result-copy">
+        <p class="eyebrow">The wheel has spoken</p>
+        <h2 id="result-title">Dinner is served</h2>
+        <p>Commit to the bit. No reopening the group chat.</p>
+      </div>
+      <article class="result-card">
+        <div class="dish-emoji" id="result-emoji" aria-hidden="true">🍜</div>
+        <div class="dish-copy">
+          <p class="dish-kicker" id="result-cuisine">Japanese-ish</p>
+          <h3 id="result-name">Miso ramen</h3>
+          <p id="result-description">A rich, steamy bowl that makes a regular Tuesday feel cinematic.</p>
+          <div class="dish-meta" id="result-meta"></div>
+        </div>
+        <button class="heart-button" id="favorite-result" type="button" aria-label="Add this dish to favorites" aria-pressed="false">♡</button>
+      </article>
+      <div class="result-actions">
+        <button class="primary-action" id="spin-again" type="button">Spin again</button>
+        <button class="secondary-action" id="accept-pick" type="button">That’s dinner!</button>
+      </div>
+    </section>
+
+    <section class="menu-section" aria-labelledby="menu-title">
+      <div class="menu-heading">
+        <div><p class="eyebrow">Peek behind the curtain</p><h2 id="menu-title">Tonight’s menu</h2></div>
+        <p>Every option currently in the wheel. Tap a card to make it tonight’s pick.</p>
+      </div>
+      <div class="menu-grid" id="menu-grid"></div>
+      <div class="empty-state" id="empty-state" hidden>
+        <span>🥄</span><h3>The cupboard is bare</h3><p>Try loosening a filter and we’ll find something tasty.</p>
+        <button class="primary-action" type="button" data-reset>Show everything</button>
+      </div>
+    </section>
+
+    <section class="history-section" aria-labelledby="history-title">
+      <div>
+        <p class="eyebrow">Because we forget</p>
+        <h2 id="history-title">Recent picks</h2>
+      </div>
+      <ol id="history-list"><li class="history-empty">Your dinner history starts after the first spin.</li></ol>
+      <button class="reset-button" id="clear-history" type="button" hidden>Clear history</button>
+    </section>
+  </main>
+
+  <dialog id="favorites-dialog">
+    <button class="dialog-close" id="close-favorites" type="button" aria-label="Close favorites">×</button>
+    <p class="eyebrow">Saved for later</p>
+    <h2>Your favorites</h2>
+    <div class="favorite-list" id="favorite-list"></div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <footer>
+    <p><strong>Dinner Roulette</strong> — made for hungry, indecisive people.</p>
+    <button id="footer-spin" type="button">One more spin</button>
+  </footer>
+  <script src="script.js"></script>
+</body>
+</html>
