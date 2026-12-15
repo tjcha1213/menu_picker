@@ -1,16 +1,13 @@
 # Dinner Roulette
 
-A playful, responsive menu picker that helps indecisive people choose dinner.
+A minimal, responsive cuisine wheel that helps indecisive people find dinner nearby.
 
 ## Features
 
-- Filters for mood, diet, time, budget, and cooking plan
-- Location search, browser geolocation, and selectable search radius
-- Nearby restaurants explicitly marked for delivery in OpenStreetMap
-- Interactive map of the delivery location, restaurant candidates, and final pick
-- Animated random dinner picker
-- 18 built-in meal ideas
-- Favorites and recent picks saved in browser storage
+- Location search and browser geolocation
+- Animated cuisine wheel
+- Nearby restaurants matching the selected cuisine and marked for delivery in OpenStreetMap
+- Interactive restaurant map and a one-click new round
 - Responsive desktop and mobile layouts
 - No build step; map and restaurant discovery use OpenStreetMap services
 
