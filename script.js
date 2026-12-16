@@ -454,38 +454,6 @@ function renderPlaceDetails(restaurant){
   const tags=restaurant.tags;
   const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
   const cuisine=tags.cuisine?tags.cuisine.replaceAll(';',' · ').replaceAll('_',' '):cuisineLabel(state.cuisine);
-  const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
-  const illustration=$('#place-illustration'),photo=$('#place-photo'),emojiNode=$('#place-emoji'),source=$('#place-photo-source'),galleryHint=$('#photo-gallery-hint');
-  emojiNode.textContent=emoji;
-  photo.dataset.place=restaurant.id;
-  photo.onload=()=>{if(photo.dataset.place===restaurant.id)illustration.classList.add('photo-loaded');};
-  photo.onerror=()=>{if(photo.dataset.place===restaurant.id){restaurant.photo=null;photo.hidden=true;source.hidden=true;galleryHint.hidden=true;emojiNode.hidden=false;illustration.classList.remove('has-photo','photo-loaded');illustration.removeAttribute('role');illustration.removeAttribute('tabindex');illustration.removeAttribute('aria-label');}};
-  if(restaurant.photo){
-    illustration.classList.add('has-photo');
-    illustration.classList.remove('photo-loaded');
-    illustration.setAttribute('role','button');
-    illustration.setAttribute('tabindex','0');
-    illustration.setAttribute('aria-label',`${(galleryTranslations[currentLanguage]||galleryTranslations.en).view}: ${restaurantDisplayName(restaurant)}`);
-    photo.src=restaurant.photo.url;
-    if(photo.complete&&photo.naturalWidth)illustration.classList.add('photo-loaded');
-    photo.hidden=false;
-    emojiNode.hidden=true;
-    source.href=restaurant.photo.source;
-    source.textContent=restaurant.photo.label;
-    source.title=restaurant.photo.title||restaurant.photo.label;
-    source.hidden=false;
-    galleryHint.hidden=false;
-  }else{
-    photo.removeAttribute('src');
-    photo.hidden=true;
-    source.hidden=true;
-    galleryHint.hidden=true;
-    emojiNode.hidden=false;
-    illustration.classList.remove('has-photo','photo-loaded');
-    illustration.removeAttribute('role');
-    illustration.removeAttribute('tabindex');
-    illustration.removeAttribute('aria-label');
-  }
   const placeName=$('#place-name');
   placeName.textContent=restaurantDisplayName(restaurant);
   fitPlaceName(placeName);
@@ -586,8 +554,7 @@ function renderMap(){
   state.locationMarker=L.marker([state.location.lat,state.location.lon],{icon:mapIcon('⌂','home'),zIndexOffset:1000}).addTo(state.map).bindPopup(tr('yourLocation'));
   const bounds=L.latLngBounds([[state.location.lat,state.location.lon]]);
   state.restaurants.forEach((restaurant,index)=>{
-    const markerCuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);
-    const marker=L.marker([restaurant.lat,restaurant.lon],{icon:mapIcon(index+1)}).addTo(state.map).bindPopup(`<strong>${escapeHtml(restaurantDisplayName(restaurant))}</strong><br>${escapeHtml(markerCuisine)}<br>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))}`);
+    const marker=L.marker([restaurant.lat,restaurant.lon],{icon:mapIcon(index+1)}).addTo(state.map).bindPopup(markerPopupContent(restaurant));
     marker.on('click',()=>selectPlace(restaurant));
     state.markers.set(restaurant.id,marker);bounds.extend([restaurant.lat,restaurant.lon]);
   });
@@ -595,13 +562,19 @@ function renderMap(){
   setTimeout(()=>state.map.invalidateSize(),100);
 }
 
+function markerPopupContent(restaurant){
+  const markerCuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);
+  const galleryLabel=(galleryTranslations[currentLanguage]||galleryTranslations.en).view;
+  const photo=restaurant.photo?`<button class="map-popup-photo" type="button" data-popup-gallery="${escapeHtml(restaurant.id)}" aria-label="${escapeHtml(`${galleryLabel}: ${restaurantDisplayName(restaurant)}`)}"><img src="${escapeHtml(restaurant.photo.url)}" alt="" loading="lazy"></button>`:'';
+  return `${photo}<strong>${escapeHtml(restaurantDisplayName(restaurant))}</strong><br>${escapeHtml(markerCuisine)}<br>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))}`;
+}
+
 function refreshMarkerLabels(){
   if(!state.map)return;
   state.restaurants.forEach((restaurant)=>{
     const marker=state.markers.get(restaurant.id);
     if(!marker)return;
-    const markerCuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);
-    marker.setPopupContent(`<strong>${escapeHtml(restaurantDisplayName(restaurant))}</strong><br>${escapeHtml(markerCuisine)}<br>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))}`);
+    marker.setPopupContent(markerPopupContent(restaurant));
   });
 }
 
@@ -657,6 +630,7 @@ async function showCuisine(cuisine){
       const previousScroll=$('#places').scrollLeft;
       renderPlaces();
       $('#places').scrollLeft=previousScroll;
+      refreshMarkerLabels();
       if(state.selected)renderPlaceDetails(state.selected);
     });
     $('#result-subtitle').textContent=restaurants.length?tr('nearbyPlace',{count:restaurants.length,places:tr(restaurants.length===1?'place':'places'),cuisine:cuisineLabel(cuisine).toLowerCase()}):tr('noMatching');
@@ -719,8 +693,12 @@ $('#new-round').addEventListener('click',()=>{
 $('#ramen-close').addEventListener('click',closeRamenDialog);
 $('#ramen-continue').addEventListener('click',closeRamenDialog);
 
-$('#place-illustration').addEventListener('click',(event)=>{if(!event.target.closest('a'))openPhotoGallery(state.selected);});
-$('#place-illustration').addEventListener('keydown',(event)=>{if((event.key==='Enter'||event.key===' ')&&!event.target.closest('a')){event.preventDefault();openPhotoGallery(state.selected);}});
+$('#restaurant-map').addEventListener('click',(event)=>{
+  const trigger=event.target.closest('[data-popup-gallery]');
+  if(!trigger)return;
+  const restaurant=state.restaurants.find((item)=>item.id===trigger.dataset.popupGallery);
+  if(restaurant)openPhotoGallery(restaurant);
+});
 
 $('#places').addEventListener('click',(event)=>{
   const card=event.target.closest('[data-place]');
