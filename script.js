@@ -9,6 +9,18 @@ const cuisines = [
   {name:'Mediterranean',regex:'mediterranean|greek|lebanese|middle_eastern|turkish'}
 ];
 
+const translations={
+  en:{tagline:'Spin. Find. Eat.',intro:'Tonight’s most important decision:',question:'Hannah, what are we',eating:'eating?',deliveryLocation:'Your delivery location',placeholder:'City, neighborhood, or ZIP',setLocation:'Set location',useLocation:'Use my location',setThenSpin:'Set a location, then spin.',spin:'Spin',forDinner:'for dinner',wheelAria:'Cuisine selection wheel',wheelChose:'The wheel chose',findingRestaurants:'Finding nearby restaurants…',findingMore:'Finding more nearby places serving this cuisine…',newRound:'New round',mapAria:'Map of nearby restaurants serving the selected cuisine',previous:'Show previous restaurant',next:'Show next restaurant',looking:'Looking nearby…',contender:'Tonight’s contender',choosePlace:'Choose a place',tapDetails:'Tap a numbered marker or restaurant card to see its details.',selectPlace:'Select this place',decided:'Dinner decided',notifying:'Notifying TJ…',retry:'Try notification again',source:'Cuisine and delivery details come from OpenStreetMap contributors and may be incomplete. Confirm availability with the restaurant before ordering.',close:'Close',japaneseAgain:'Japanese again?',noRamen:'No More Ramen Please.',ramenBody:'We can still look at the Japanese options. Just promise to consider the sushi.',ramenContinue:'Okay, show me Japanese',readyNear:'Ready near {place}.',usingApproximate:'Using an approximate location from your connection…',approximateUnavailable:'Approximate location is unavailable. Type a city or ZIP instead.',preciseUnavailable:'Precise location was unavailable, so we’re using {place}.',yourArea:'your approximate area',locationUnavailable:'Location search is unavailable. Try again.',locationNotFound:'Location not found. Try a city, neighborhood, or ZIP.',mapBusy:'The restaurant map is busy. Start a new round or try again shortly.',nearbyPlace:'{count} nearby {places} serving {cuisine}.',place:'place',places:'places',noMatching:'No matching restaurants nearby. Try a new round.',nothing:'Nothing to show this round.',noTagged:'No restaurants with this cuisine tag were found within 15 km. Try a new round.',nearbyServing:'A nearby place serving {cuisine}.',cuisine:'Cuisine',distance:'Distance',delivery:'Delivery',hours:'Hours',deliveryOnly:'Delivery only',available:'Marked available',confirm:'Confirm availability',kmAway:'{distance} km away',deliveryShort:'delivery',checkDelivery:'check delivery',planTonight:'{name} is the plan for tonight.',notified:'TJ has been notified.',saved:'Dinner is saved.',notifyFailed:'{name} is the plan, but TJ’s GitHub notification did not send. {error}',yourLocation:'Your location',findingLocation:'Finding that location…',gettingLocation:'Getting your location…',locating:'Locating…'},
+  es:{tagline:'Gira. Encuentra. Come.',intro:'La decisión más importante de esta noche:',question:'Hannah, ¿qué vamos a',eating:'comer?',deliveryLocation:'Tu ubicación de entrega',placeholder:'Ciudad, barrio o código postal',setLocation:'Elegir ubicación',useLocation:'Usar mi ubicación',setThenSpin:'Elige una ubicación y gira la rueda.',spin:'Girar',forDinner:'para cenar',wheelAria:'Ruleta de cocinas',wheelChose:'La ruleta eligió',findingRestaurants:'Buscando restaurantes cercanos…',findingMore:'Buscando más lugares cercanos con esta cocina…',newRound:'Otra ronda',mapAria:'Mapa de restaurantes cercanos de la cocina seleccionada',previous:'Mostrar restaurante anterior',next:'Mostrar restaurante siguiente',looking:'Buscando cerca…',contender:'La opción de esta noche',choosePlace:'Elige un lugar',tapDetails:'Toca un marcador numerado o una tarjeta para ver los detalles.',selectPlace:'Elegir este lugar',decided:'Cena decidida',notifying:'Avisando a TJ…',retry:'Intentar avisar de nuevo',source:'Los datos de cocina y entrega provienen de colaboradores de OpenStreetMap y pueden estar incompletos. Confirma la disponibilidad antes de pedir.',close:'Cerrar',japaneseAgain:'¿Japonés otra vez?',noRamen:'No más ramen, por favor.',ramenBody:'Aún podemos ver las opciones japonesas. Solo promete considerar el sushi.',ramenContinue:'Bien, muéstrame japonés',readyNear:'Listo cerca de {place}.',usingApproximate:'Usando una ubicación aproximada de tu conexión…',approximateUnavailable:'La ubicación aproximada no está disponible. Escribe una ciudad o código postal.',preciseUnavailable:'No se pudo obtener la ubicación precisa; usamos {place}.',yourArea:'tu zona aproximada',locationUnavailable:'La búsqueda de ubicación no está disponible. Inténtalo de nuevo.',locationNotFound:'No se encontró la ubicación. Prueba con una ciudad, barrio o código postal.',mapBusy:'El mapa de restaurantes está ocupado. Inicia otra ronda o inténtalo pronto.',nearbyPlace:'{count} {places} cercanos de cocina {cuisine}.',place:'lugar',places:'lugares',noMatching:'No hay restaurantes coincidentes cerca. Inicia otra ronda.',nothing:'No hay nada que mostrar en esta ronda.',noTagged:'No se encontraron restaurantes con esta cocina en 15 km. Inicia otra ronda.',nearbyServing:'Un lugar cercano que sirve {cuisine}.',cuisine:'Cocina',distance:'Distancia',delivery:'Entrega',hours:'Horario',deliveryOnly:'Solo entrega',available:'Disponible',confirm:'Confirmar disponibilidad',kmAway:'A {distance} km',deliveryShort:'entrega',checkDelivery:'consultar entrega',planTonight:'{name} es el plan para esta noche.',notified:'TJ ha sido notificado.',saved:'La cena está guardada.',notifyFailed:'{name} es el plan, pero no se envió la notificación de GitHub a TJ. {error}',yourLocation:'Tu ubicación',findingLocation:'Buscando esa ubicación…',gettingLocation:'Obteniendo tu ubicación…',locating:'Localizando…'},
+  zh:{tagline:'转一转。找一找。吃起来。',intro:'今晚最重要的决定：',question:'Hannah，我们今晚',eating:'吃什么？',deliveryLocation:'外送地址',placeholder:'城市、社区或邮政编码',setLocation:'设置位置',useLocation:'使用我的位置',setThenSpin:'设置位置，然后转动转盘。',spin:'转动',forDinner:'决定晚餐',wheelAria:'菜系选择转盘',wheelChose:'转盘选中了',findingRestaurants:'正在寻找附近的餐厅…',findingMore:'正在寻找更多附近的同类餐厅…',newRound:'再来一轮',mapAria:'显示所选菜系附近餐厅的地图',previous:'显示上一家餐厅',next:'显示下一家餐厅',looking:'正在搜索附近…',contender:'今晚的候选',choosePlace:'选择一家餐厅',tapDetails:'点击编号标记或餐厅卡片查看详情。',selectPlace:'选择这家',decided:'晚餐已决定',notifying:'正在通知 TJ…',retry:'再次尝试通知',source:'菜系和外送信息来自 OpenStreetMap 贡献者，可能不完整。下单前请向餐厅确认。',close:'关闭',japaneseAgain:'又吃日料？',noRamen:'拜托别再吃拉面了。',ramenBody:'我们仍然可以看看日料。答应我考虑一下寿司吧。',ramenContinue:'好吧，看看日料',readyNear:'已定位到 {place} 附近。',usingApproximate:'正在使用网络提供的大致位置…',approximateUnavailable:'无法获取大致位置。请输入城市或邮政编码。',preciseUnavailable:'无法获取精确位置，现使用 {place}。',yourArea:'你的大致区域',locationUnavailable:'位置搜索暂不可用，请重试。',locationNotFound:'未找到位置。请尝试城市、社区或邮政编码。',mapBusy:'餐厅地图正忙。请开始新一轮或稍后重试。',nearbyPlace:'找到 {count} 家附近的{cuisine}{places}。',place:'餐厅',places:'餐厅',noMatching:'附近没有匹配的餐厅。请开始新一轮。',nothing:'本轮没有可显示的内容。',noTagged:'15 公里内没有找到此菜系的餐厅。请开始新一轮。',nearbyServing:'附近一家供应{cuisine}的餐厅。',cuisine:'菜系',distance:'距离',delivery:'外送',hours:'营业时间',deliveryOnly:'仅限外送',available:'提供外送',confirm:'请确认',kmAway:'距离 {distance} 公里',deliveryShort:'可外送',checkDelivery:'确认外送',planTonight:'今晚就选 {name}。',notified:'已通知 TJ。',saved:'晚餐选择已保存。',notifyFailed:'今晚就选 {name}，但未能向 TJ 发送 GitHub 通知。{error}',yourLocation:'你的位置',findingLocation:'正在查找该位置…',gettingLocation:'正在获取你的位置…',locating:'正在定位…'}
+};
+
+const cuisineTranslations={en:{Pizza:'Pizza',Japanese:'Japanese',Mexican:'Mexican',Indian:'Indian',Thai:'Thai',Chinese:'Chinese',Burgers:'Burgers',Mediterranean:'Mediterranean'},es:{Pizza:'Pizza',Japanese:'Japonesa',Mexican:'Mexicana',Indian:'India',Thai:'Tailandesa',Chinese:'China',Burgers:'Hamburguesas',Mediterranean:'Mediterránea'},zh:{Pizza:'披萨',Japanese:'日本料理',Mexican:'墨西哥菜',Indian:'印度菜',Thai:'泰国菜',Chinese:'中餐',Burgers:'汉堡',Mediterranean:'地中海菜'}};
+
+let currentLanguage=(()=>{try{return translations[localStorage.getItem('roulette-language')]?localStorage.getItem('roulette-language'):'en';}catch{return'en';}})();
+function tr(key,values={}){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,value),translations[currentLanguage][key]||translations.en[key]||key);}
+function cuisineLabel(cuisine){return cuisineTranslations[currentLanguage][cuisine.name||cuisine]||cuisine.name||cuisine;}
+
 const state={location:null,cuisine:null,restaurants:[],selected:null,map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0};
 const $=(selector)=>document.querySelector(selector);
 const locationForm=$('#location-form');
@@ -17,6 +29,7 @@ const locationStatus=$('#location-status');
 const spinButton=$('#spin-button');
 const wheel=$('#wheel');
 const ramenDialog=$('#ramen-dialog');
+const languageSelect=$('#language-select');
 const NOTIFY_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/notify':'https://menu-picker-notify.vercel.app/api/notify';
 let notificationPending=false;
 
@@ -34,6 +47,49 @@ function escapeHtml(value=''){
   return String(value).replace(/[&<>'"]/g,(character)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));
 }
 
+function applyLanguage(persist=true){
+  document.documentElement.lang=currentLanguage==='zh'?'zh-CN':currentLanguage;
+  languageSelect.value=currentLanguage;
+  $('#header-tagline').textContent=tr('tagline');
+  $('.intro .eyebrow').textContent=tr('intro');
+  $('#wheel-title').innerHTML=`${escapeHtml(tr('question'))} <em>${escapeHtml(tr('eating'))}</em>`;
+  $('label[for="location-input"]').textContent=tr('deliveryLocation');
+  locationInput.placeholder=tr('placeholder');
+  $('#location-form button[type="submit"]').textContent=tr('setLocation');
+  $('#use-my-location').textContent=tr('useLocation');
+  wheel.setAttribute('aria-label',tr('wheelAria'));
+  wheel.querySelectorAll('span').forEach((label,index)=>{label.textContent=cuisineLabel(cuisines[index]);});
+  $('.spin-button span').textContent=tr('spin');
+  $('.spin-button small').textContent=tr('forDinner');
+  $('.result-header .eyebrow').textContent=tr('wheelChose');
+  $('#new-round').textContent=tr('newRound');
+  $('#restaurant-map').setAttribute('aria-label',tr('mapAria'));
+  $('#previous-place').setAttribute('aria-label',tr('previous'));
+  $('#next-place').setAttribute('aria-label',tr('next'));
+  $('#map-loading p').textContent=tr('looking');
+  $('#place-details .eyebrow').textContent=tr('contender');
+  $('#select-place').textContent=tr('selectPlace');
+  $('#alerted-message .eyebrow').textContent=tr('decided');
+  $('#notification-retry').textContent=tr('retry');
+  $('.source-note').textContent=tr('source');
+  $('#ramen-close').setAttribute('aria-label',tr('close'));
+  $('.ramen-dialog .eyebrow').textContent=tr('japaneseAgain');
+  $('#ramen-title').textContent=tr('noRamen');
+  $('.ramen-dialog>p:not(.eyebrow)').textContent=tr('ramenBody');
+  $('#ramen-continue').textContent=tr('ramenContinue');
+  if(!state.location)locationStatus.textContent=tr('setThenSpin');
+  else if($('#map-screen').hidden)locationStatus.textContent=tr('readyNear',{place:state.location.label.split(',').slice(0,2).join(',')});
+  if(!state.selected){$('#place-name').textContent=tr('choosePlace');$('#place-description').textContent=tr('tapDetails');}
+  if(state.cuisine){
+    $('#result-title').textContent=cuisineLabel(state.cuisine);
+    $('#result-subtitle').textContent=$('#map-loading').hidden?(state.restaurants.length?tr('nearbyPlace',{count:state.restaurants.length,places:tr(state.restaurants.length===1?'place':'places'),cuisine:cuisineLabel(state.cuisine).toLowerCase()}):tr('noMatching')):tr('findingMore');
+    renderPlaces();
+    if(state.selected)renderPlaceDetails(state.selected);
+  }else $('#result-subtitle').textContent=tr('findingRestaurants');
+  if($('#place-sidebar').classList.contains('confirmed')&&$('#notification-icon').textContent==='✓'){$('#notification-title').textContent=tr('notified');$('#alerted-place').textContent=tr('planTonight',{name:state.selected?.name||''});}
+  if(persist){try{localStorage.setItem('roulette-language',currentLanguage);}catch{/* The picker works without storage. */}}
+}
+
 function cacheRead(key,maxAge){
   try{const item=JSON.parse(localStorage.getItem(key));return item&&Date.now()-item.savedAt<maxAge?item.value:null;}catch{return null;}
 }
@@ -46,19 +102,19 @@ function setLocation(location){
   state.location=location;
   spinButton.disabled=false;
   $('#use-my-location').disabled=false;
-  $('#use-my-location').textContent='Use my location';
+  $('#use-my-location').textContent=tr('useLocation');
   locationStatus.classList.remove('error');
-  locationStatus.textContent=`Ready near ${location.label.split(',').slice(0,2).join(',')}.`;
+  locationStatus.textContent=tr('readyNear',{place:location.label.split(',').slice(0,2).join(',')});
 }
 
 async function useApproximateLocation(){
-  locationStatus.textContent='Using an approximate location from your connection…';
+  locationStatus.textContent=tr('usingApproximate');
   const response=await fetch('https://ipin.pw/api/me',{headers:{Accept:'application/json'}});
-  if(!response.ok)throw new Error('Approximate location is unavailable. Type a city or ZIP instead.');
+  if(!response.ok)throw new Error(tr('approximateUnavailable'));
   const result=await response.json();
-  if(!Number.isFinite(result.lat)||!Number.isFinite(result.lon))throw new Error('Approximate location is unavailable. Type a city or ZIP instead.');
-  setLocation({lat:Number(result.lat),lon:Number(result.lon),label:[result.city,result.state||result.country].filter(Boolean).join(', ')||'your area'});
-  locationStatus.textContent=`Precise location was unavailable, so we’re using ${[result.city,result.state].filter(Boolean).join(', ')||'your approximate area'}.`;
+  if(!Number.isFinite(result.lat)||!Number.isFinite(result.lon))throw new Error(tr('approximateUnavailable'));
+  setLocation({lat:Number(result.lat),lon:Number(result.lon),label:[result.city,result.state||result.country].filter(Boolean).join(', ')||tr('yourArea')});
+  locationStatus.textContent=tr('preciseUnavailable',{place:[result.city,result.state].filter(Boolean).join(', ')||tr('yourArea')});
 }
 
 async function geocode(query){
@@ -68,9 +124,9 @@ async function geocode(query){
   const url=new URL('https://nominatim.openstreetmap.org/search');
   url.search=new URLSearchParams({format:'jsonv2',limit:'1',q:query});
   const response=await fetch(url,{headers:{Accept:'application/json'}});
-  if(!response.ok)throw new Error('Location search is unavailable. Try again.');
+  if(!response.ok)throw new Error(tr('locationUnavailable'));
   const results=await response.json();
-  if(!results.length)throw new Error('Location not found. Try a city, neighborhood, or ZIP.');
+  if(!results.length)throw new Error(tr('locationNotFound'));
   const location={lat:Number(results[0].lat),lon:Number(results[0].lon),label:results[0].display_name};
   cacheWrite(key,location);
   return location;
@@ -111,7 +167,7 @@ async function fetchRestaurants(cuisine){
       if(Array.isArray(data.elements))break;
     }catch{/* Try the fallback endpoint. */}
   }
-  if(!data?.elements)throw new Error('The restaurant map is busy. Start a new round or try again shortly.');
+  if(!data?.elements)throw new Error(tr('mapBusy'));
   const seen=new Set();
   const restaurants=data.elements.map((element)=>{
     const lat=element.lat??element.center?.lat,lon=element.lon??element.center?.lon,tags=element.tags||{};
@@ -138,6 +194,20 @@ function initMap(){
   state.map.on('blur',()=>state.map.scrollWheelZoom.disable());
 }
 
+function renderPlaceDetails(restaurant){
+  const tags=restaurant.tags;
+  const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
+  const cuisine=tags.cuisine?tags.cuisine.replaceAll(';',' · ').replaceAll('_',' '):cuisineLabel(state.cuisine);
+  const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
+  $('#place-illustration').textContent=emoji;
+  $('#place-name').textContent=restaurant.name;
+  $('#place-description').textContent=address||tr('nearbyServing',{cuisine});
+  const deliveryStatus=tags.delivery==='only'?tr('deliveryOnly'):tags.delivery==='yes'?tr('available'):tr('confirm');
+  const details=[[tr('cuisine'),cuisine],[tr('distance'),tr('kmAway',{distance:restaurant.distance.toFixed(1)})],[tr('delivery'),deliveryStatus],tags.opening_hours&&[tr('hours'),tags.opening_hours]].filter(Boolean);
+  $('#place-meta').innerHTML=details.map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
+  $('#select-place').disabled=false;
+}
+
 function selectPlace(restaurant){
   state.selected=restaurant;
   $('#place-sidebar').classList.remove('confirmed');
@@ -146,17 +216,7 @@ function selectPlace(restaurant){
   state.restaurants.forEach((item,index)=>state.markers.get(item.id)?.setIcon(mapIcon(index+1,item.id===restaurant.id?'selected':'place')));
   state.map.flyTo([restaurant.lat,restaurant.lon],16,{duration:.7});
   state.markers.get(restaurant.id)?.openPopup();
-  const tags=restaurant.tags;
-  const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
-  const cuisine=(tags.cuisine||state.cuisine.name).replaceAll(';',' · ').replaceAll('_',' ');
-  const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
-  $('#place-illustration').textContent=emoji;
-  $('#place-name').textContent=restaurant.name;
-  $('#place-description').textContent=address||`A nearby place serving ${cuisine}.`;
-  const deliveryStatus=tags.delivery==='only'?'Delivery only':tags.delivery==='yes'?'Marked available':'Confirm availability';
-  const details=[['Cuisine',cuisine],['Distance',`${restaurant.distance.toFixed(1)} km away`],['Delivery',deliveryStatus],tags.opening_hours&&['Hours',tags.opening_hours]].filter(Boolean);
-  $('#place-meta').innerHTML=details.map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
-  $('#select-place').disabled=false;
+  renderPlaceDetails(restaurant);
 }
 
 function updateMapArrows(){
@@ -191,8 +251,8 @@ async function notifyTJ(){
   notificationPending=true;
   const selectedName=state.selected.name;
   $('#notification-icon').textContent='…';
-  $('#notification-title').textContent='Notifying TJ…';
-  $('#alerted-place').textContent=`${selectedName} is the plan for tonight.`;
+  $('#notification-title').textContent=tr('notifying');
+  $('#alerted-place').textContent=tr('planTonight',{name:selectedName});
   $('#notification-retry').hidden=true;
   $('#place-sidebar').classList.add('confirmed');
   $('#alerted-message').setAttribute('aria-hidden','false');
@@ -203,11 +263,11 @@ async function notifyTJ(){
     const result=await response.json().catch(()=>({}));
     if(!response.ok)throw new Error(result.error||'The notification could not be sent.');
     $('#notification-icon').textContent='✓';
-    $('#notification-title').textContent='TJ has been notified.';
+    $('#notification-title').textContent=tr('notified');
   }catch(error){
     $('#notification-icon').textContent='!';
-    $('#notification-title').textContent='Dinner is saved.';
-    $('#alerted-place').textContent=`${selectedName} is the plan, but TJ’s GitHub notification did not send. ${error.message}`;
+    $('#notification-title').textContent=tr('saved');
+    $('#alerted-place').textContent=tr('notifyFailed',{name:selectedName,error:error.message});
     $('#notification-retry').hidden=false;
   }finally{notificationPending=false;}
 }
@@ -216,10 +276,11 @@ function renderMap(){
   initMap();
   if(state.locationMarker)state.locationMarker.remove();
   state.markers.forEach((marker)=>marker.remove());state.markers.clear();
-  state.locationMarker=L.marker([state.location.lat,state.location.lon],{icon:mapIcon('⌂','home'),zIndexOffset:1000}).addTo(state.map).bindPopup('Your location');
+  state.locationMarker=L.marker([state.location.lat,state.location.lon],{icon:mapIcon('⌂','home'),zIndexOffset:1000}).addTo(state.map).bindPopup(tr('yourLocation'));
   const bounds=L.latLngBounds([[state.location.lat,state.location.lon]]);
   state.restaurants.forEach((restaurant,index)=>{
-    const marker=L.marker([restaurant.lat,restaurant.lon],{icon:mapIcon(index+1)}).addTo(state.map).bindPopup(`<strong>${escapeHtml(restaurant.name)}</strong><br>${escapeHtml(restaurant.tags.cuisine?.replaceAll(';',' · ')||state.cuisine.name)}<br>${restaurant.distance.toFixed(1)} km away`);
+    const markerCuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);
+    const marker=L.marker([restaurant.lat,restaurant.lon],{icon:mapIcon(index+1)}).addTo(state.map).bindPopup(`<strong>${escapeHtml(restaurant.name)}</strong><br>${escapeHtml(markerCuisine)}<br>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))}`);
     marker.on('click',()=>selectPlace(restaurant));
     state.markers.set(restaurant.id,marker);bounds.extend([restaurant.lat,restaurant.lon]);
   });
@@ -230,19 +291,19 @@ function renderMap(){
 function renderPlaces(){
   const places=$('#places');
   if(!state.restaurants.length){
-    places.innerHTML='<p>No restaurants with this cuisine tag were found within 15 km. Try a new round.</p>';
+    places.innerHTML=`<p>${escapeHtml(tr('noTagged'))}</p>`;
     updateMapArrows();
     return;
   }
-  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?' · delivery':' · check delivery';return `<button class="place-card" type="button" data-place="${restaurant.id}"><strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${restaurant.distance.toFixed(1)} km away · ${escapeHtml(restaurant.tags.cuisine?.replaceAll(';',' · ')||state.cuisine.name)}${delivery}</span></button>`;}).join('');
+  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}"><strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
   updateMapArrows();
 }
 
 async function showCuisine(cuisine){
   const requestId=++state.requestId;
   state.cuisine=cuisine;
-  $('#result-title').textContent=cuisine.name;
-  $('#result-subtitle').textContent='Finding more nearby places serving this cuisine…';
+  $('#result-title').textContent=cuisineLabel(cuisine);
+  $('#result-subtitle').textContent=tr('findingMore');
   $('#wheel-screen').hidden=true;
   $('#map-screen').hidden=false;
   $('#map-loading').hidden=false;
@@ -257,12 +318,12 @@ async function showCuisine(cuisine){
     state.restaurants=restaurants;
     renderMap();renderPlaces();
     if(restaurants.length)selectPlace(restaurants[0]);
-    $('#result-subtitle').textContent=restaurants.length?`${restaurants.length} nearby ${restaurants.length===1?'place':'places'} serving ${cuisine.name.toLowerCase()}.`:'No matching restaurants nearby. Try a new round.';
+    $('#result-subtitle').textContent=restaurants.length?tr('nearbyPlace',{count:restaurants.length,places:tr(restaurants.length===1?'place':'places'),cuisine:cuisineLabel(cuisine).toLowerCase()}):tr('noMatching');
   }catch(error){
     if(requestId!==state.requestId)return;
     state.restaurants=[];
     $('#result-subtitle').textContent=error.message;
-    $('#places').innerHTML='<p>Nothing to show this round.</p>';
+    $('#places').innerHTML=`<p>${escapeHtml(tr('nothing'))}</p>`;
     initMap();renderMap();
   }finally{if(requestId===state.requestId)$('#map-loading').hidden=true;}
 }
@@ -280,21 +341,21 @@ function spin(){
 locationForm.addEventListener('submit',async(event)=>{
   event.preventDefault();
   const query=locationInput.value.trim();if(!query)return;
-  locationStatus.classList.remove('error');locationStatus.textContent='Finding that location…';spinButton.disabled=true;
+  locationStatus.classList.remove('error');locationStatus.textContent=tr('findingLocation');spinButton.disabled=true;
   try{setLocation(await geocode(query));}
   catch(error){locationStatus.classList.add('error');locationStatus.textContent=error.message;}
 });
 
 $('#use-my-location').addEventListener('click',async()=>{
   const button=$('#use-my-location');
-  locationStatus.classList.remove('error');locationStatus.textContent='Getting your location…';spinButton.disabled=true;button.disabled=true;button.textContent='Locating…';
+  locationStatus.classList.remove('error');locationStatus.textContent=tr('gettingLocation');spinButton.disabled=true;button.disabled=true;button.textContent=tr('locating');
   const fallback=async()=>{
     try{await useApproximateLocation();}
-    catch(error){button.disabled=false;button.textContent='Use my location';locationStatus.classList.add('error');locationStatus.textContent=error.message;}
+    catch(error){button.disabled=false;button.textContent=tr('useLocation');locationStatus.classList.add('error');locationStatus.textContent=error.message;}
   };
   if(!navigator.geolocation){await fallback();return;}
   navigator.geolocation.getCurrentPosition(
-    ({coords})=>setLocation({lat:coords.latitude,lon:coords.longitude,label:'your current location'}),
+    ({coords})=>setLocation({lat:coords.latitude,lon:coords.longitude,label:tr('yourLocation')}),
     fallback,
     {enableHighAccuracy:true,timeout:12000,maximumAge:300000}
   );
@@ -327,3 +388,5 @@ $('#next-place').addEventListener('click',()=>cyclePlace(1));
 
 $('#select-place').addEventListener('click',notifyTJ);
 $('#notification-retry').addEventListener('click',notifyTJ);
+languageSelect.addEventListener('change',()=>{currentLanguage=languageSelect.value;applyLanguage();});
+applyLanguage(false);
