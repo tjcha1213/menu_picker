@@ -28,6 +28,14 @@ const galleryTranslations={
   fr:{eyebrow:'Galerie de plats',close:'Fermer la galerie',previous:'Photo précédente',next:'Photo suivante',choose:'Choisir une photo',source:'Voir la source',note:'Ces images illustrent cette cuisine et peuvent ne pas être les plats exacts du restaurant.',view:'Voir les plats'},
   ja:{eyebrow:'料理ギャラリー',close:'写真ギャラリーを閉じる',previous:'前の写真',next:'次の写真',choose:'写真を選ぶ',source:'写真の出典を見る',note:'料理ジャンルのイメージで、店舗の実際のメニューとは異なる場合があります。',view:'料理写真を見る'}
 };
+const reviewTranslations={
+  en:{loading:'Loading reviews…',reviews:'reviews',oneReview:'review',read:'Read reviews on Google',unavailable:'Reviews are not available for this restaurant.'},
+  es:{loading:'Cargando reseñas…',reviews:'reseñas',oneReview:'reseña',read:'Ver reseñas en Google',unavailable:'No hay reseñas disponibles para este restaurante.'},
+  zh:{loading:'正在加载评价…',reviews:'条评价',oneReview:'条评价',read:'在 Google 查看评价',unavailable:'这家餐厅暂无评价。'},
+  ko:{loading:'리뷰를 불러오는 중…',reviews:'개 리뷰',oneReview:'개 리뷰',read:'Google 리뷰 보기',unavailable:'이 식당의 리뷰를 확인할 수 없습니다.'},
+  fr:{loading:'Chargement des avis…',reviews:'avis',oneReview:'avis',read:'Voir les avis sur Google',unavailable:'Les avis ne sont pas disponibles pour ce restaurant.'},
+  ja:{loading:'レビューを読み込み中…',reviews:'件のレビュー',oneReview:'件のレビュー',read:'Googleでレビューを見る',unavailable:'このお店のレビューは利用できません。'}
+};
 
 let currentLanguage=(()=>{try{return translations[localStorage.getItem('roulette-language')]?localStorage.getItem('roulette-language'):'en';}catch{return'en';}})();
 function tr(key,values={}){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,value),translations[currentLanguage][key]||translations.en[key]||key);}
@@ -46,6 +54,7 @@ const ramenDialog=$('#ramen-dialog');
 const photoGalleryDialog=$('#photo-gallery-dialog');
 const languageSelect=$('#language-select');
 const NOTIFY_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/notify':'https://menu-picker-notify.vercel.app/api/notify';
+const REVIEW_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/reviews':'https://menu-picker-notify.vercel.app/api/reviews';
 let notificationPending=false;
 
 function openRamenDialog(){
@@ -332,6 +341,51 @@ function cycleGallery(direction){
   renderGalleryPhoto();
 }
 
+function renderReviewSummary(restaurant){
+  const summary=$('#review-summary'),score=$('.review-score'),status=$('#review-status'),link=$('#review-link');
+  const text=reviewTranslations[currentLanguage]||reviewTranslations.en;
+  summary.hidden=false;
+  summary.classList.toggle('loading',restaurant.reviewState==='loading');
+  summary.classList.toggle('unavailable',restaurant.reviewState==='unavailable');
+  if(restaurant.reviewState==='loading'){
+    score.hidden=true;link.hidden=true;status.hidden=false;status.textContent=text.loading;
+    return;
+  }
+  if(!restaurant.review){
+    score.hidden=true;link.hidden=true;status.hidden=false;status.textContent=text.unavailable;
+    return;
+  }
+  const locale=currentLanguage==='zh'?'zh-CN':currentLanguage;
+  const count=restaurant.review.count;
+  $('#review-rating').textContent=restaurant.review.rating.toFixed(1);
+  $('#review-count').textContent=`(${new Intl.NumberFormat(locale).format(count)} ${count===1?text.oneReview:text.reviews})`;
+  score.hidden=false;status.hidden=true;
+  link.href=restaurant.review.url;
+  link.textContent=text.read;
+  link.hidden=false;
+  summary.setAttribute('aria-label',`${restaurant.review.rating.toFixed(1)} out of 5, ${count} ${count===1?text.oneReview:text.reviews}`);
+}
+
+async function loadRestaurantReview(restaurant){
+  if(!restaurant||restaurant.reviewState==='loaded'||restaurant.reviewState==='unavailable'||restaurant.reviewPromise)return;
+  restaurant.reviewState='loading';
+  if(state.selected?.id===restaurant.id)renderReviewSummary(restaurant);
+  restaurant.reviewPromise=(async()=>{
+    try{
+      const response=await fetch(REVIEW_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:restaurant.name,lat:restaurant.lat,lon:restaurant.lon})});
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok||!Number.isFinite(data.rating)||!Number.isFinite(data.count)||!data.url)throw new Error(data.error||'Reviews unavailable');
+      restaurant.review={rating:Math.max(0,Math.min(5,data.rating)),count:Math.max(0,Math.round(data.count)),url:data.url};
+      restaurant.reviewState='loaded';
+    }catch{restaurant.review=null;restaurant.reviewState='unavailable';}
+    finally{
+      restaurant.reviewPromise=null;
+      if(state.selected?.id===restaurant.id)renderReviewSummary(restaurant);
+      renderPlaces();
+    }
+  })();
+}
+
 function renderPlaceDetails(restaurant){
   const tags=restaurant.tags;
   const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
@@ -373,6 +427,8 @@ function renderPlaceDetails(restaurant){
   fitPlaceName(placeName);
   document.fonts?.ready.then(()=>fitPlaceName(placeName));
   $('#place-description').textContent=address||tr('nearbyServing',{cuisine});
+  if(restaurant.reviewState)renderReviewSummary(restaurant);
+  else loadRestaurantReview(restaurant);
   const deliveryStatus=tags.delivery==='only'?tr('deliveryOnly'):tags.delivery==='yes'?tr('available'):tr('confirm');
   const details=[[tr('cuisine'),cuisine],[tr('distance'),tr('kmAway',{distance:restaurant.distance.toFixed(1)})],[tr('delivery'),deliveryStatus],tags.opening_hours&&[tr('hours'),tags.opening_hours]].filter(Boolean);
   $('#place-meta').innerHTML=details.map(([label,value])=>`<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join('');
@@ -485,6 +541,14 @@ function refreshMarkerLabels(){
   });
 }
 
+function restaurantReviewLabel(restaurant){
+  if(!restaurant.review)return'';
+  const locale=currentLanguage==='zh'?'zh-CN':currentLanguage;
+  const text=reviewTranslations[currentLanguage]||reviewTranslations.en;
+  const count=restaurant.review.count;
+  return `★ ${restaurant.review.rating.toFixed(1)} · ${new Intl.NumberFormat(locale).format(count)} ${count===1?text.oneReview:text.reviews}`;
+}
+
 function renderPlaces(){
   const places=$('#places');
   if(!state.restaurants.length){
@@ -492,7 +556,7 @@ function renderPlaces(){
     updateMapArrows();
     return;
   }
-  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';const galleryLabel=(galleryTranslations[currentLanguage]||galleryTranslations.en).view;const displayName=restaurantDisplayName(restaurant);const photo=restaurant.photo?`<img class="place-card-photo" data-open-gallery src="${escapeHtml(restaurant.photo.url)}" alt="${escapeHtml(`${galleryLabel}: ${displayName}`)}" loading="lazy">`:'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}">${photo}<strong>${index+1}. ${escapeHtml(displayName)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
+  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';const galleryLabel=(galleryTranslations[currentLanguage]||galleryTranslations.en).view;const displayName=restaurantDisplayName(restaurant);const photo=restaurant.photo?`<img class="place-card-photo" data-open-gallery src="${escapeHtml(restaurant.photo.url)}" alt="${escapeHtml(`${galleryLabel}: ${displayName}`)}" loading="lazy">`:'';const rating=restaurantReviewLabel(restaurant);return `<button class="place-card${active}" type="button" data-place="${restaurant.id}">${photo}<strong>${index+1}. ${escapeHtml(displayName)}</strong>${rating?`<span class="place-card-rating">${escapeHtml(rating)}</span>`:''}<span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
   updateMapArrows();
 }
 

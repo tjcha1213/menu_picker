@@ -9,6 +9,7 @@ A minimal, responsive cuisine wheel that helps indecisive people find dinner nea
 - Up to 40 nearby restaurants matching the selected cuisine, with delivery status shown when available
 - Interactive restaurant map and a one-click new round
 - GitHub issue notification when a restaurant is selected
+- Google Places rating and reviewer count for the selected restaurant
 - Responsive desktop and mobile layouts
 - No build step; map and restaurant discovery use OpenStreetMap services
 
@@ -18,6 +19,14 @@ The notification endpoint runs as a Vercel Function in `api/notify.mjs`. Add a
 fine-grained GitHub token to the Vercel project as `GITHUB_ISSUES_TOKEN`. Limit
 the token to the `tjcha1213/menu_picker` repository with **Issues: Read and
 write** permission. Never expose this token in browser code or commit it.
+
+## Restaurant review setup
+
+The review endpoint runs as a Vercel Function in `api/reviews.mjs`. Enable the
+Google Places API (New) in a Google Cloud project, then add its server-side key
+to the Vercel project as `GOOGLE_PLACES_API_KEY`. Restrict the key to the Places
+API and keep it out of browser code. Ratings are displayed only when Google
+returns a nearby verified match; the interface never generates fallback scores.
 
 ## Local preview
 
