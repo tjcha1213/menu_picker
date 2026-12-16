@@ -207,7 +207,11 @@ function renderPlaceDetails(restaurant){
   const cuisine=tags.cuisine?tags.cuisine.replaceAll(';',' · ').replaceAll('_',' '):cuisineLabel(state.cuisine);
   const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
   $('#place-illustration').textContent=emoji;
-  $('#place-name').textContent=restaurant.name;
+  const placeName=$('#place-name');
+  const nameLength=[...restaurant.name].length;
+  placeName.textContent=restaurant.name;
+  placeName.classList.toggle('long-name',nameLength>22&&nameLength<=38);
+  placeName.classList.toggle('very-long-name',nameLength>38);
   $('#place-description').textContent=address||tr('nearbyServing',{cuisine});
   const deliveryStatus=tags.delivery==='only'?tr('deliveryOnly'):tags.delivery==='yes'?tr('available'):tr('confirm');
   const details=[[tr('cuisine'),cuisine],[tr('distance'),tr('kmAway',{distance:restaurant.distance.toFixed(1)})],[tr('delivery'),deliveryStatus],tags.opening_hours&&[tr('hours'),tags.opening_hours]].filter(Boolean);
