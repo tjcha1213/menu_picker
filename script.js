@@ -215,11 +215,27 @@ function renderPlaceDetails(restaurant){
   $('#select-place').disabled=false;
 }
 
+function revealPlaceCard(restaurantId){
+  const places=$('#places');
+  const card=places.querySelector(`[data-place="${CSS.escape(restaurantId)}"]`);
+  if(!card)return;
+  const placesRect=places.getBoundingClientRect();
+  const cardRect=card.getBoundingClientRect();
+  const centeredLeft=places.scrollLeft+(cardRect.left-placesRect.left)-(placesRect.width-cardRect.width)/2;
+  places.scrollTo({left:Math.max(0,centeredLeft),behavior:'smooth'});
+}
+
 function selectPlace(restaurant){
   state.selected=restaurant;
   $('#place-sidebar').classList.remove('confirmed');
   $('#alerted-message').setAttribute('aria-hidden','true');
-  document.querySelectorAll('[data-place]').forEach((card)=>card.classList.toggle('active',card.dataset.place===restaurant.id));
+  document.querySelectorAll('[data-place]').forEach((card)=>{
+    const isActive=card.dataset.place===restaurant.id;
+    card.classList.toggle('active',isActive);
+    if(isActive)card.setAttribute('aria-current','true');
+    else card.removeAttribute('aria-current');
+  });
+  revealPlaceCard(restaurant.id);
   state.restaurants.forEach((item,index)=>state.markers.get(item.id)?.setIcon(mapIcon(index+1,item.id===restaurant.id?'selected':'place')));
   state.map.flyTo([restaurant.lat,restaurant.lon],16,{duration:.7});
   state.markers.get(restaurant.id)?.openPopup();
