@@ -26,6 +26,7 @@ function cuisineLabel(cuisine){return cuisineTranslations[currentLanguage][cuisi
 function setResultTitle(cuisine){const title=$('#result-title'),label=cuisineLabel(cuisine);title.textContent=label;title.classList.toggle('long-title',cuisine.name==='Mediterranean'||[...label].length>10);}
 
 const state={location:null,cuisine:null,restaurants:[],selected:null,map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0};
+const restaurantPhotoCache=new Map();
 const $=(selector)=>document.querySelector(selector);
 const locationForm=$('#location-form');
 const locationInput=$('#location-input');
@@ -188,6 +189,57 @@ async function fetchRestaurants(cuisine){
   return restaurants;
 }
 
+function commonsPhoto(filename){
+  const clean=filename.replace(/^File:/i,'').trim();
+  if(!clean)return null;
+  return{url:`https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(clean)}?width=720`,source:`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(clean.replaceAll(' ','_'))}`,label:'Wikimedia Commons'};
+}
+
+function taggedPhoto(tags){
+  const value=String(tags.image||tags.wikimedia_commons||'').split(';')[0].trim();
+  if(!value)return null;
+  if(/^File:/i.test(value))return commonsPhoto(value);
+  const commonsFile=value.match(/commons\.wikimedia\.org\/wiki\/(?:File:|Special:Redirect\/file\/)([^?]+)/i);
+  if(commonsFile)return commonsPhoto(decodeURIComponent(commonsFile[1]));
+  if(!/^https?:\/\//i.test(value))return null;
+  try{return{url:value,source:value,label:new URL(value).hostname.replace(/^www\./,'')};}catch{return null;}
+}
+
+function applyTaggedPhotos(restaurants){
+  restaurants.forEach((restaurant)=>{restaurant.photo=taggedPhoto(restaurant.tags)||restaurant.photo||null;});
+}
+
+async function hydrateWikidataPhotos(restaurants){
+  const pending=new Map();
+  let changed=false;
+  restaurants.forEach((restaurant)=>{
+    if(restaurant.photo)return;
+    const qid=String(restaurant.tags.wikidata||restaurant.tags['brand:wikidata']||restaurant.tags['operator:wikidata']||'').split(';')[0].trim().toUpperCase();
+    if(!/^Q\d+$/.test(qid))return;
+    if(restaurantPhotoCache.has(qid)){restaurant.photo=restaurantPhotoCache.get(qid);if(restaurant.photo)changed=true;return;}
+    if(!pending.has(qid))pending.set(qid,[]);
+    pending.get(qid).push(restaurant);
+  });
+  const ids=[...pending.keys()];
+  for(let offset=0;offset<ids.length;offset+=50){
+    const batch=ids.slice(offset,offset+50);
+    try{
+      const url=new URL('https://www.wikidata.org/w/api.php');
+      url.search=new URLSearchParams({action:'wbgetentities',ids:batch.join('|'),props:'claims',format:'json',origin:'*'});
+      const response=await fetch(url);
+      if(!response.ok)continue;
+      const data=await response.json();
+      batch.forEach((qid)=>{
+        const filename=data.entities?.[qid]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
+        const photo=filename?commonsPhoto(filename):null;
+        restaurantPhotoCache.set(qid,photo);
+        pending.get(qid).forEach((restaurant)=>{restaurant.photo=photo;if(photo)changed=true;});
+      });
+    }catch{/* Photos are optional; keep the cuisine illustration. */}
+  }
+  return changed;
+}
+
 function mapIcon(content,type='place'){
   const markerClass=type==='home'?'home':type==='selected'?'selected':'';
   return L.divIcon({className:'',html:`<div class="map-pin ${markerClass}">${content}</div>`,iconSize:[34,34],iconAnchor:[17,17],popupAnchor:[0,-19]});
@@ -226,7 +278,28 @@ function renderPlaceDetails(restaurant){
   const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
   const cuisine=tags.cuisine?tags.cuisine.replaceAll(';',' · ').replaceAll('_',' '):cuisineLabel(state.cuisine);
   const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
-  $('#place-illustration').textContent=emoji;
+  const illustration=$('#place-illustration'),photo=$('#place-photo'),emojiNode=$('#place-emoji'),source=$('#place-photo-source');
+  emojiNode.textContent=emoji;
+  photo.dataset.place=restaurant.id;
+  photo.onload=()=>{if(photo.dataset.place===restaurant.id)illustration.classList.add('photo-loaded');};
+  photo.onerror=()=>{if(photo.dataset.place===restaurant.id){restaurant.photo=null;photo.hidden=true;source.hidden=true;emojiNode.hidden=false;illustration.classList.remove('has-photo','photo-loaded');}};
+  if(restaurant.photo){
+    illustration.classList.add('has-photo');
+    illustration.classList.remove('photo-loaded');
+    photo.src=restaurant.photo.url;
+    if(photo.complete&&photo.naturalWidth)illustration.classList.add('photo-loaded');
+    photo.hidden=false;
+    emojiNode.hidden=true;
+    source.href=restaurant.photo.source;
+    source.textContent=restaurant.photo.label;
+    source.hidden=false;
+  }else{
+    photo.removeAttribute('src');
+    photo.hidden=true;
+    source.hidden=true;
+    emojiNode.hidden=false;
+    illustration.classList.remove('has-photo','photo-loaded');
+  }
   const placeName=$('#place-name');
   placeName.textContent=restaurant.name;
   fitPlaceName(placeName);
@@ -341,7 +414,7 @@ function renderPlaces(){
     updateMapArrows();
     return;
   }
-  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}"><strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
+  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';const photo=restaurant.photo?`<img class="place-card-photo" src="${escapeHtml(restaurant.photo.url)}" alt="" loading="lazy">`:'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}">${photo}<strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
   updateMapArrows();
 }
 
@@ -362,8 +435,16 @@ async function showCuisine(cuisine){
     const restaurants=await fetchRestaurants(cuisine);
     if(requestId!==state.requestId)return;
     state.restaurants=restaurants;
+    applyTaggedPhotos(restaurants);
     renderMap();renderPlaces();
     if(restaurants.length)selectPlace(restaurants[0]);
+    hydrateWikidataPhotos(restaurants).then((changed)=>{
+      if(!changed||requestId!==state.requestId)return;
+      const previousScroll=$('#places').scrollLeft;
+      renderPlaces();
+      $('#places').scrollLeft=previousScroll;
+      if(state.selected)renderPlaceDetails(state.selected);
+    });
     $('#result-subtitle').textContent=restaurants.length?tr('nearbyPlace',{count:restaurants.length,places:tr(restaurants.length===1?'place':'places'),cuisine:cuisineLabel(cuisine).toLowerCase()}):tr('noMatching');
   }catch(error){
     if(requestId!==state.requestId)return;
@@ -428,6 +509,7 @@ $('#places').addEventListener('click',(event)=>{
   const card=event.target.closest('[data-place]');
   if(card){const restaurant=state.restaurants.find((item)=>item.id===card.dataset.place);if(restaurant)selectPlace(restaurant);}
 });
+$('#places').addEventListener('error',(event)=>{if(event.target.classList?.contains('place-card-photo'))event.target.hidden=true;},true);
 
 $('#previous-place').addEventListener('click',()=>cyclePlace(-1));
 $('#next-place').addEventListener('click',()=>cyclePlace(1));

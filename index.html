@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="minimal.css?v=18">
+  <link rel="stylesheet" href="minimal.css?v=19">
 </head>
 <body>
   <header>
@@ -84,7 +84,11 @@
         </div>
         <aside class="place-sidebar" id="place-sidebar" aria-live="polite">
           <div class="place-details" id="place-details">
-            <div class="place-illustration" id="place-illustration" aria-hidden="true">🍽️</div>
+            <div class="place-illustration" id="place-illustration">
+              <img id="place-photo" alt="" hidden>
+              <span id="place-emoji" aria-hidden="true">🍽️</span>
+              <a class="photo-source" id="place-photo-source" target="_blank" rel="noopener noreferrer" hidden></a>
+            </div>
             <p class="eyebrow">Tonight’s contender</p>
             <h3 id="place-name">Choose a place</h3>
             <p id="place-description">Tap a numbered marker or restaurant card to see its details.</p>
@@ -116,6 +120,6 @@
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="script.js?v=19"></script>
+  <script src="script.js?v=20"></script>
 </body>
 </html>
