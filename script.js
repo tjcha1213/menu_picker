@@ -62,6 +62,21 @@ function escapeHtml(value=''){
   return String(value).replace(/[&<>'"]/g,(character)=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[character]));
 }
 
+function restaurantDisplayName(restaurant){
+  if(!restaurant)return'';
+  const original=String(restaurant.name||'').trim();
+  const tags=restaurant.tags||{};
+  const normalized=(value)=>String(value||'').trim().toLocaleLowerCase().replace(/[\s’'".,·・_-]+/g,'');
+  const differs=(value)=>value&&normalized(value)!==normalized(original);
+  const englishName=tags['name:en']||tags['official_name:en']||tags['alt_name:en'];
+  const englishAlready=(englishName&&!differs(englishName))||(!differs(englishName)&&/^[\x20-\x7E]+$/.test(original));
+  if(englishAlready)return original;
+  const languageKey=currentLanguage==='zh'?'zh':currentLanguage;
+  const localized=currentLanguage!=='en'&&tags[`name:${languageKey}`];
+  const phonetic=[localized,englishName,tags.int_name,tags['name:latin'],tags.romanized_name,tags['short_name:en']].find(differs);
+  return phonetic?`${original} (${String(phonetic).trim()})`:original;
+}
+
 function applyLanguage(persist=true){
   document.documentElement.lang=currentLanguage==='zh'?'zh-CN':currentLanguage;
   languageSelect.value=currentLanguage;
@@ -114,8 +129,9 @@ function applyLanguage(persist=true){
     $('#result-subtitle').textContent=$('#map-loading').hidden?(state.restaurants.length?tr('nearbyPlace',{count:state.restaurants.length,places:tr(state.restaurants.length===1?'place':'places'),cuisine:cuisineLabel(state.cuisine).toLowerCase()}):tr('noMatching')):tr('findingMore');
     renderPlaces();
     if(state.selected)renderPlaceDetails(state.selected);
+    refreshMarkerLabels();
   }else $('#result-subtitle').textContent=tr('findingRestaurants');
-  if($('#place-sidebar').classList.contains('confirmed')&&$('#notification-icon').textContent==='✓'){$('#notification-title').textContent=tr('notified');$('#alerted-place').textContent=tr('planTonight',{name:state.selected?.name||''});}
+  if($('#place-sidebar').classList.contains('confirmed')&&$('#notification-icon').textContent==='✓'){$('#notification-title').textContent=tr('notified');$('#alerted-place').textContent=tr('planTonight',{name:restaurantDisplayName(state.selected)});}
   if(persist){try{localStorage.setItem('roulette-language',currentLanguage);}catch{/* The picker works without storage. */}}
 }
 
@@ -279,9 +295,10 @@ function renderGalleryPhoto(){
   if(!restaurant||!gallery.length)return;
   state.galleryIndex=(state.galleryIndex+gallery.length)%gallery.length;
   const photo=gallery[state.galleryIndex];
+  $('#photo-gallery-title').textContent=restaurantDisplayName(restaurant);
   const image=$('#photo-gallery-image');
   image.src=photo.url;
-  image.alt=`${restaurant.name}: ${photo.title||cuisineLabel(state.cuisine)}`;
+  image.alt=`${restaurantDisplayName(restaurant)}: ${photo.title||cuisineLabel(state.cuisine)}`;
   $('#photo-gallery-count').textContent=`${state.galleryIndex+1} / ${gallery.length}`;
   const source=$('#photo-gallery-source');
   source.href=photo.source;
@@ -297,7 +314,7 @@ function openPhotoGallery(restaurant=state.selected,startIndex=0){
   if(!restaurant||!gallery.length)return;
   state.galleryRestaurant=restaurant;
   state.galleryIndex=Math.max(0,Math.min(startIndex,gallery.length-1));
-  $('#photo-gallery-title').textContent=restaurant.name;
+  $('#photo-gallery-title').textContent=restaurantDisplayName(restaurant);
   renderGalleryPhoto();
   if(typeof photoGalleryDialog.showModal==='function')photoGalleryDialog.showModal();
   else photoGalleryDialog.setAttribute('open','');
@@ -330,7 +347,7 @@ function renderPlaceDetails(restaurant){
     illustration.classList.remove('photo-loaded');
     illustration.setAttribute('role','button');
     illustration.setAttribute('tabindex','0');
-    illustration.setAttribute('aria-label',`${(galleryTranslations[currentLanguage]||galleryTranslations.en).view}: ${restaurant.name}`);
+    illustration.setAttribute('aria-label',`${(galleryTranslations[currentLanguage]||galleryTranslations.en).view}: ${restaurantDisplayName(restaurant)}`);
     photo.src=restaurant.photo.url;
     if(photo.complete&&photo.naturalWidth)illustration.classList.add('photo-loaded');
     photo.hidden=false;
@@ -352,7 +369,7 @@ function renderPlaceDetails(restaurant){
     illustration.removeAttribute('aria-label');
   }
   const placeName=$('#place-name');
-  placeName.textContent=restaurant.name;
+  placeName.textContent=restaurantDisplayName(restaurant);
   fitPlaceName(placeName);
   document.fonts?.ready.then(()=>fitPlaceName(placeName));
   $('#place-description').textContent=address||tr('nearbyServing',{cuisine});
@@ -419,7 +436,7 @@ function selectedPlacePayload(){
 async function notifyTJ(){
   if(!state.selected||notificationPending)return;
   notificationPending=true;
-  const selectedName=state.selected.name;
+  const selectedName=restaurantDisplayName(state.selected);
   $('#notification-icon').textContent='…';
   $('#notification-title').textContent=tr('notifying');
   $('#alerted-place').textContent=tr('planTonight',{name:selectedName});
@@ -450,12 +467,22 @@ function renderMap(){
   const bounds=L.latLngBounds([[state.location.lat,state.location.lon]]);
   state.restaurants.forEach((restaurant,index)=>{
     const markerCuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);
-    const marker=L.marker([restaurant.lat,restaurant.lon],{icon:mapIcon(index+1)}).addTo(state.map).bindPopup(`<strong>${escapeHtml(restaurant.name)}</strong><br>${escapeHtml(markerCuisine)}<br>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))}`);
+    const marker=L.marker([restaurant.lat,restaurant.lon],{icon:mapIcon(index+1)}).addTo(state.map).bindPopup(`<strong>${escapeHtml(restaurantDisplayName(restaurant))}</strong><br>${escapeHtml(markerCuisine)}<br>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))}`);
     marker.on('click',()=>selectPlace(restaurant));
     state.markers.set(restaurant.id,marker);bounds.extend([restaurant.lat,restaurant.lon]);
   });
   state.map.fitBounds(bounds.pad(.14),{maxZoom:15});
   setTimeout(()=>state.map.invalidateSize(),100);
+}
+
+function refreshMarkerLabels(){
+  if(!state.map)return;
+  state.restaurants.forEach((restaurant)=>{
+    const marker=state.markers.get(restaurant.id);
+    if(!marker)return;
+    const markerCuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);
+    marker.setPopupContent(`<strong>${escapeHtml(restaurantDisplayName(restaurant))}</strong><br>${escapeHtml(markerCuisine)}<br>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))}`);
+  });
 }
 
 function renderPlaces(){
@@ -465,7 +492,7 @@ function renderPlaces(){
     updateMapArrows();
     return;
   }
-  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';const galleryLabel=(galleryTranslations[currentLanguage]||galleryTranslations.en).view;const photo=restaurant.photo?`<img class="place-card-photo" data-open-gallery src="${escapeHtml(restaurant.photo.url)}" alt="${escapeHtml(`${galleryLabel}: ${restaurant.name}`)}" loading="lazy">`:'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}">${photo}<strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
+  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';const galleryLabel=(galleryTranslations[currentLanguage]||galleryTranslations.en).view;const displayName=restaurantDisplayName(restaurant);const photo=restaurant.photo?`<img class="place-card-photo" data-open-gallery src="${escapeHtml(restaurant.photo.url)}" alt="${escapeHtml(`${galleryLabel}: ${displayName}`)}" loading="lazy">`:'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}">${photo}<strong>${index+1}. ${escapeHtml(displayName)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
   updateMapArrows();
 }
 
