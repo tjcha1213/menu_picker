@@ -7,6 +7,7 @@ const recentRequests=new Map();
 const nameCache=new Map();
 const nonLatinText=/[\u0370-\u052f\u0530-\u08ff\u0900-\u0fff\u1100-\u11ff\u2d00-\u2dff\u3040-\u30ff\u3100-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]/i;
 const japaneseKana=/[\u3040-\u30ff]/;
+const koreanText=/[\uac00-\ud7a3]/;
 const Kuroshiro=KuroshiroPackage.default||KuroshiroPackage;
 const KuromojiAnalyzer=KuromojiAnalyzerPackage.default||KuromojiAnalyzerPackage;
 const kuroshiro=new Kuroshiro();
@@ -54,6 +55,20 @@ function isJapanese(restaurant){
   return Number.isFinite(restaurant.lat)&&Number.isFinite(restaurant.lon)&&restaurant.lat>=24&&restaurant.lat<=46&&restaurant.lon>=122&&restaurant.lon<=146;
 }
 
+function romanizeKorean(value){
+  const initials=['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+  const vowels=['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+  const finals=['','k','k','ks','n','nj','nh','t','l','lk','lm','lb','ls','lt','lp','lh','m','p','ps','t','t','ng','t','t','k','t','p','h'];
+  return Array.from(value).map((character)=>{
+    const code=character.codePointAt(0)-0xac00;
+    if(code<0||code>11171)return transliterate(character);
+    const initial=Math.floor(code/588);
+    const vowel=Math.floor((code%588)/28);
+    const final=code%28;
+    return `${initials[initial]}${vowels[vowel]}${finals[final]}`;
+  }).join('');
+}
+
 export function OPTIONS(request){
   const origin=request.headers.get('origin')||'';
   if(!allowed(origin))return response({error:'Origin not allowed.'},403,origin);
@@ -93,7 +108,9 @@ export async function POST(request){
       if(phonetic===undefined){
         const converted=japanese
           ?await (await analyzer()).convert(restaurant.name,{to:'romaji',mode:'spaced',romajiSystem:'hepburn'})
-          :transliterate(restaurant.name);
+          :restaurant.language==='ko'||koreanText.test(restaurant.name)
+            ?romanizeKorean(restaurant.name)
+            :transliterate(restaurant.name);
         phonetic=cleanRomanization(converted);
         if(!phonetic||nonLatinText.test(phonetic)||phonetic.toLocaleLowerCase()===restaurant.name.toLocaleLowerCase())phonetic='';
         nameCache.set(cacheKey,phonetic);
