@@ -171,7 +171,6 @@ function cyclePlace(direction){
   const nextIndex=(currentIndex+direction+state.restaurants.length)%state.restaurants.length;
   const restaurant=state.restaurants[nextIndex];
   selectPlace(restaurant);
-  document.querySelector(`[data-place="${restaurant.id}"]`)?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'});
 }
 
 function selectedPlacePayload(){
