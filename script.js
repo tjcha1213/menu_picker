@@ -95,11 +95,11 @@ function distanceKm(lat1,lon1,lat2,lon2){
 
 async function fetchRestaurants(cuisine){
   const location=state.location;
-  const key=`roulette-restaurants-v2:${location.lat.toFixed(3)}:${location.lon.toFixed(3)}:${cuisine.name}`;
+  const key=`roulette-restaurants-v3:${location.lat.toFixed(3)}:${location.lon.toFixed(3)}:${cuisine.name}`;
   const cached=cacheRead(key,30*60*1000);
   if(cached)return cached;
   const query=`[out:json][timeout:25];
-    nwr(around:8000,${location.lat},${location.lon})["amenity"~"^(restaurant|fast_food|cafe)$"]["cuisine"~"${cuisine.regex}",i];
+    nwr(around:15000,${location.lat},${location.lon})["amenity"~"^(restaurant|fast_food|cafe)$"]["cuisine"~"${cuisine.regex}",i];
     out center tags;`;
   const endpoints=[regionalEndpoint(location),'https://overpass-api.de/api/interpreter'].filter(Boolean);
   let data;
@@ -120,7 +120,7 @@ async function fetchRestaurants(cuisine){
     if(seen.has(identity))return null;
     seen.add(identity);
     return{id:`${element.type}-${element.id}`,name:tags.name,lat:Number(lat),lon:Number(lon),tags,distance:distanceKm(location.lat,location.lon,Number(lat),Number(lon))};
-  }).filter(Boolean).sort((a,b)=>a.distance-b.distance).slice(0,40);
+  }).filter(Boolean).sort((a,b)=>a.distance-b.distance).slice(0,60);
   cacheWrite(key,restaurants);
   return restaurants;
 }
@@ -230,7 +230,7 @@ function renderMap(){
 function renderPlaces(){
   const places=$('#places');
   if(!state.restaurants.length){
-    places.innerHTML='<p>No restaurants with this cuisine tag were found within 8 km. Try a new round.</p>';
+    places.innerHTML='<p>No restaurants with this cuisine tag were found within 15 km. Try a new round.</p>';
     updateMapArrows();
     return;
   }
