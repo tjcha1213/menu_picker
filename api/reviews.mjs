@@ -35,6 +35,21 @@ function distanceKm(lat1,lon1,lat2,lon2){
   return 6371*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
 }
 
+function normalizedName(value){
+  return String(value||'').normalize('NFKD').toLocaleLowerCase().replace(/\p{Mark}/gu,'').replace(/[^\p{Letter}\p{Number}]+/gu,' ').trim();
+}
+
+function nameScore(searchName,candidateName){
+  const search=normalizedName(searchName),candidate=normalizedName(candidateName);
+  if(!search||!candidate)return 0;
+  if(search===candidate)return 100;
+  if(search.includes(candidate)||candidate.includes(search))return 78;
+  const searchTokens=new Set(search.split(/\s+/));
+  const candidateTokens=new Set(candidate.split(/\s+/));
+  const shared=[...searchTokens].filter((token)=>candidateTokens.has(token)).length;
+  return 65*shared/Math.max(searchTokens.size,candidateTokens.size);
+}
+
 export function OPTIONS(request){
   const origin=request.headers.get('origin')||'';
   if(!allowedOrigins.has(origin)&&!origin.endsWith('.vercel.app'))return response({error:'Origin not allowed.'},403,origin);
@@ -51,7 +66,7 @@ export async function POST(request){
   const origin=request.headers.get('origin')||'';
   if(!allowedOrigins.has(origin)&&!origin.endsWith('.vercel.app'))return response({error:'Origin not allowed.'},403,origin);
   if(rateLimited(request))return response({error:'Please wait before loading more reviews.'},429,origin);
-  if(!process.env.GOOGLE_PLACES_API_KEY)return response({error:'Restaurant reviews are not configured yet.'},503,origin);
+  if(!process.env.YELP_API_KEY)return response({error:'Yelp reviews are not configured yet.'},503,origin);
 
   let input;
   try{input=await request.json();}catch{return response({error:'Invalid request.'},400,origin);}
@@ -63,27 +78,25 @@ export async function POST(request){
   const cached=resultCache.get(cacheKey);
   if(cached&&Date.now()-cached.savedAt<24*60*60*1000)return response(cached.value,200,origin,'public, s-maxage=86400, stale-while-revalidate=604800');
 
-  const placesResponse=await fetch('https://places.googleapis.com/v1/places:searchText',{
-    method:'POST',
-    headers:{
-      'Content-Type':'application/json',
-      'X-Goog-Api-Key':process.env.GOOGLE_PLACES_API_KEY,
-      'X-Goog-FieldMask':'places.displayName,places.location,places.rating,places.userRatingCount,places.googleMapsUri'
-    },
-    body:JSON.stringify({
-      textQuery:name,
-      maxResultCount:5,
-      locationBias:{circle:{center:{latitude:lat,longitude:lon},radius:2500}}
-    })
-  });
-  const data=await placesResponse.json().catch(()=>({}));
-  if(!placesResponse.ok)return response({error:'The review provider could not be reached.'},502,origin);
+  const query=new URLSearchParams({term:name,latitude:String(lat),longitude:String(lon),radius:'5000',limit:'10',sort_by:'best_match'});
+  let yelpResponse;
+  try{
+    yelpResponse=await fetch(`https://api.yelp.com/v3/businesses/search?${query}`,{
+      headers:{Authorization:`Bearer ${process.env.YELP_API_KEY}`,Accept:'application/json'}
+    });
+  }catch{return response({error:'Yelp could not be reached.'},502,origin);}
+  const data=await yelpResponse.json().catch(()=>({}));
+  if(!yelpResponse.ok)return response({error:'Yelp could not be reached.'},502,origin);
 
-  const nearby=(data.places||[]).filter((place)=>Number.isFinite(place.location?.latitude)&&Number.isFinite(place.location?.longitude)).map((place)=>({...place,distance:distanceKm(lat,lon,place.location.latitude,place.location.longitude)})).filter((place)=>place.distance<=5).sort((a,b)=>a.distance-b.distance);
-  const place=nearby.find((candidate)=>Number.isFinite(candidate.rating)&&Number.isFinite(candidate.userRatingCount)&&candidate.googleMapsUri);
-  if(!place)return response({error:'No verified reviews were found for this restaurant.'},404,origin);
+  const candidates=(data.businesses||[]).filter((business)=>Number.isFinite(business.coordinates?.latitude)&&Number.isFinite(business.coordinates?.longitude)).map((business)=>{
+    const distance=distanceKm(lat,lon,business.coordinates.latitude,business.coordinates.longitude);
+    const match=nameScore(name,business.name);
+    return {...business,distance,match,score:match+Math.max(0,20-distance*4)};
+  }).filter((business)=>business.distance<=5&&business.match>=32&&Number.isFinite(business.rating)&&Number.isFinite(business.review_count)&&business.url).sort((a,b)=>b.score-a.score);
+  const business=candidates[0];
+  if(!business)return response({error:'No verified Yelp reviews were found for this restaurant.'},404,origin);
 
-  const value={rating:place.rating,count:place.userRatingCount,url:place.googleMapsUri,provider:'Google'};
+  const value={rating:business.rating,count:business.review_count,url:business.url,provider:'Yelp'};
   resultCache.set(cacheKey,{savedAt:Date.now(),value});
   return response(value,200,origin,'public, s-maxage=86400, stale-while-revalidate=604800');
 }

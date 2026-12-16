@@ -29,12 +29,12 @@ const galleryTranslations={
   ja:{eyebrow:'料理ギャラリー',close:'写真ギャラリーを閉じる',previous:'前の写真',next:'次の写真',choose:'写真を選ぶ',source:'写真の出典を見る',note:'料理ジャンルのイメージで、店舗の実際のメニューとは異なる場合があります。',view:'料理写真を見る'}
 };
 const reviewTranslations={
-  en:{loading:'Loading reviews…',reviews:'reviews',oneReview:'review',read:'Read reviews on Google',unavailable:'Reviews are not available for this restaurant.'},
-  es:{loading:'Cargando reseñas…',reviews:'reseñas',oneReview:'reseña',read:'Ver reseñas en Google',unavailable:'No hay reseñas disponibles para este restaurante.'},
-  zh:{loading:'正在加载评价…',reviews:'条评价',oneReview:'条评价',read:'在 Google 查看评价',unavailable:'这家餐厅暂无评价。'},
-  ko:{loading:'리뷰를 불러오는 중…',reviews:'개 리뷰',oneReview:'개 리뷰',read:'Google 리뷰 보기',unavailable:'이 식당의 리뷰를 확인할 수 없습니다.'},
-  fr:{loading:'Chargement des avis…',reviews:'avis',oneReview:'avis',read:'Voir les avis sur Google',unavailable:'Les avis ne sont pas disponibles pour ce restaurant.'},
-  ja:{loading:'レビューを読み込み中…',reviews:'件のレビュー',oneReview:'件のレビュー',read:'Googleでレビューを見る',unavailable:'このお店のレビューは利用できません。'}
+  en:{loading:'Loading Yelp reviews…',reviews:'reviews',oneReview:'review',read:'Read reviews on Yelp',unavailable:'Yelp reviews are not available for this restaurant.'},
+  es:{loading:'Cargando reseñas de Yelp…',reviews:'reseñas',oneReview:'reseña',read:'Ver reseñas en Yelp',unavailable:'No hay reseñas de Yelp disponibles para este restaurante.'},
+  zh:{loading:'正在加载 Yelp 评价…',reviews:'条评价',oneReview:'条评价',read:'在 Yelp 查看评价',unavailable:'这家餐厅暂无 Yelp 评价。'},
+  ko:{loading:'Yelp 리뷰를 불러오는 중…',reviews:'개 리뷰',oneReview:'개 리뷰',read:'Yelp 리뷰 보기',unavailable:'이 식당의 Yelp 리뷰를 확인할 수 없습니다.'},
+  fr:{loading:'Chargement des avis Yelp…',reviews:'avis',oneReview:'avis',read:'Voir les avis sur Yelp',unavailable:'Les avis Yelp ne sont pas disponibles pour ce restaurant.'},
+  ja:{loading:'Yelpのレビューを読み込み中…',reviews:'件のレビュー',oneReview:'件のレビュー',read:'Yelpでレビューを見る',unavailable:'このお店のYelpレビューは利用できません。'}
 };
 
 let currentLanguage=(()=>{try{return translations[localStorage.getItem('roulette-language')]?localStorage.getItem('roulette-language'):'en';}catch{return'en';}})();
@@ -453,7 +453,7 @@ async function loadRestaurantReview(restaurant){
       const response=await fetch(REVIEW_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:restaurant.name,lat:restaurant.lat,lon:restaurant.lon})});
       const data=await response.json().catch(()=>({}));
       if(!response.ok||!Number.isFinite(data.rating)||!Number.isFinite(data.count)||!data.url)throw new Error(data.error||'Reviews unavailable');
-      restaurant.review={rating:Math.max(0,Math.min(5,data.rating)),count:Math.max(0,Math.round(data.count)),url:data.url};
+      restaurant.review={rating:Math.max(0,Math.min(5,data.rating)),count:Math.max(0,Math.round(data.count)),url:data.url,provider:data.provider||'Yelp'};
       restaurant.reviewState='loaded';
     }catch{restaurant.review=null;restaurant.reviewState='unavailable';}
     finally{
