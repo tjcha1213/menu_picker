@@ -20,13 +20,21 @@ const translations={
 
 const cuisineTranslations={en:{Pizza:'Pizza',Japanese:'Japanese',Mexican:'Mexican',Indian:'Indian',Thai:'Thai',Chinese:'Chinese',Burgers:'Burgers',Mediterranean:'Mediterranean'},es:{Pizza:'Pizza',Japanese:'Japonesa',Mexican:'Mexicana',Indian:'India',Thai:'Tailandesa',Chinese:'China',Burgers:'Hamburguesas',Mediterranean:'Mediterránea'},zh:{Pizza:'披萨',Japanese:'日本料理',Mexican:'墨西哥菜',Indian:'印度菜',Thai:'泰国菜',Chinese:'中餐',Burgers:'汉堡',Mediterranean:'地中海菜'},ko:{Pizza:'피자',Japanese:'일식',Mexican:'멕시코 음식',Indian:'인도 음식',Thai:'태국 음식',Chinese:'중식',Burgers:'버거',Mediterranean:'지중해 음식'},fr:{Pizza:'Pizza',Japanese:'Japonais',Mexican:'Mexicain',Indian:'Indien',Thai:'Thaï',Chinese:'Chinois',Burgers:'Burgers',Mediterranean:'Méditerranéen'},ja:{Pizza:'ピザ',Japanese:'和食',Mexican:'メキシコ料理',Indian:'インド料理',Thai:'タイ料理',Chinese:'中華料理',Burgers:'ハンバーガー',Mediterranean:'地中海料理'}};
 const photoNotes={en:'Food photos illustrate the selected cuisine and may not show this restaurant’s exact menu.',es:'Las fotos ilustran la cocina seleccionada y pueden no mostrar el menú exacto del restaurante.',zh:'食物照片仅展示所选菜系，可能并非该餐厅的实际菜品。',ko:'음식 사진은 선택한 음식 종류의 예시이며 해당 식당의 실제 메뉴와 다를 수 있습니다.',fr:'Les photos illustrent la cuisine choisie et peuvent ne pas montrer le menu exact du restaurant.',ja:'料理写真は選択したジャンルのイメージで、店舗の実際のメニューとは異なる場合があります。'};
+const galleryTranslations={
+  en:{eyebrow:'Food gallery',close:'Close photo gallery',previous:'Previous photo',next:'Next photo',choose:'Choose a photo',source:'View photo source',note:'These are cuisine examples and may not be this restaurant’s exact menu items.',view:'View food photos'},
+  es:{eyebrow:'Galería de comida',close:'Cerrar galería',previous:'Foto anterior',next:'Foto siguiente',choose:'Elegir una foto',source:'Ver fuente de la foto',note:'Son ejemplos de esta cocina y pueden no ser platos exactos del restaurante.',view:'Ver fotos de comida'},
+  zh:{eyebrow:'美食图库',close:'关闭图库',previous:'上一张',next:'下一张',choose:'选择照片',source:'查看照片来源',note:'这些是该菜系的示例，可能不是这家餐厅的实际菜品。',view:'查看美食照片'},
+  ko:{eyebrow:'음식 사진',close:'사진 갤러리 닫기',previous:'이전 사진',next:'다음 사진',choose:'사진 선택',source:'사진 출처 보기',note:'선택한 음식 종류의 예시이며 해당 식당의 실제 메뉴와 다를 수 있습니다.',view:'음식 사진 보기'},
+  fr:{eyebrow:'Galerie de plats',close:'Fermer la galerie',previous:'Photo précédente',next:'Photo suivante',choose:'Choisir une photo',source:'Voir la source',note:'Ces images illustrent cette cuisine et peuvent ne pas être les plats exacts du restaurant.',view:'Voir les plats'},
+  ja:{eyebrow:'料理ギャラリー',close:'写真ギャラリーを閉じる',previous:'前の写真',next:'次の写真',choose:'写真を選ぶ',source:'写真の出典を見る',note:'料理ジャンルのイメージで、店舗の実際のメニューとは異なる場合があります。',view:'料理写真を見る'}
+};
 
 let currentLanguage=(()=>{try{return translations[localStorage.getItem('roulette-language')]?localStorage.getItem('roulette-language'):'en';}catch{return'en';}})();
 function tr(key,values={}){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,value),translations[currentLanguage][key]||translations.en[key]||key);}
 function cuisineLabel(cuisine){return cuisineTranslations[currentLanguage][cuisine.name||cuisine]||cuisine.name||cuisine;}
 function setResultTitle(cuisine){const title=$('#result-title'),label=cuisineLabel(cuisine);title.textContent=label;title.classList.toggle('long-title',cuisine.name==='Mediterranean'||[...label].length>10);}
 
-const state={location:null,cuisine:null,restaurants:[],selected:null,map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0};
+const state={location:null,cuisine:null,restaurants:[],selected:null,map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0,galleryRestaurant:null,galleryIndex:0};
 const cuisinePhotoCache=new Map();
 const $=(selector)=>document.querySelector(selector);
 const locationForm=$('#location-form');
@@ -35,6 +43,7 @@ const locationStatus=$('#location-status');
 const spinButton=$('#spin-button');
 const wheel=$('#wheel');
 const ramenDialog=$('#ramen-dialog');
+const photoGalleryDialog=$('#photo-gallery-dialog');
 const languageSelect=$('#language-select');
 const NOTIFY_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/notify':'https://menu-picker-notify.vercel.app/api/notify';
 let notificationPending=false;
@@ -87,6 +96,16 @@ function applyLanguage(persist=true){
   $('#ramen-title').textContent=tr('noRamen');
   $('.ramen-dialog>p:not(.eyebrow)').textContent=tr('ramenBody');
   $('#ramen-continue').textContent=tr('ramenContinue');
+  const galleryText=galleryTranslations[currentLanguage]||galleryTranslations.en;
+  $('#photo-gallery-eyebrow').textContent=galleryText.eyebrow;
+  $('#photo-gallery-close').setAttribute('aria-label',galleryText.close);
+  $('#photo-gallery-previous').setAttribute('aria-label',galleryText.previous);
+  $('#photo-gallery-next').setAttribute('aria-label',galleryText.next);
+  $('#photo-gallery-thumbnails').setAttribute('aria-label',galleryText.choose);
+  $('#photo-gallery-source').textContent=galleryText.source;
+  $('#photo-gallery-note').textContent=galleryText.note;
+  $('#photo-gallery-hint').textContent=galleryText.view;
+  if(photoGalleryDialog.open&&state.galleryRestaurant)renderGalleryPhoto();
   if(!state.location)locationStatus.textContent=tr('setThenSpin');
   else if($('#map-screen').hidden)locationStatus.textContent=tr('readyNear',{place:state.location.label.split(',').slice(0,2).join(',')});
   if(!state.selected){$('#place-name').textContent=tr('choosePlace');$('#place-description').textContent=tr('tapDetails');}
@@ -208,7 +227,11 @@ async function hydrateCuisineFoodPhotos(restaurants,cuisine){
     }catch{return false;}
   }
   if(!photos.length)return false;
-  restaurants.forEach((restaurant,index)=>{restaurant.photo=photos[index%photos.length];});
+  restaurants.forEach((restaurant,index)=>{
+    const gallerySize=Math.min(5,photos.length);
+    restaurant.gallery=Array.from({length:gallerySize},(_,offset)=>photos[(index*3+offset)%photos.length]);
+    restaurant.photo=restaurant.gallery[0];
+  });
   return true;
 }
 
@@ -245,19 +268,69 @@ function fitPlaceName(placeName){
   placeName.style.fontSize=`${low}px`;
 }
 
+function restaurantGallery(restaurant){
+  if(Array.isArray(restaurant?.gallery)&&restaurant.gallery.length)return restaurant.gallery;
+  return restaurant?.photo?[restaurant.photo]:[];
+}
+
+function renderGalleryPhoto(){
+  const restaurant=state.galleryRestaurant;
+  const gallery=restaurantGallery(restaurant);
+  if(!restaurant||!gallery.length)return;
+  state.galleryIndex=(state.galleryIndex+gallery.length)%gallery.length;
+  const photo=gallery[state.galleryIndex];
+  const image=$('#photo-gallery-image');
+  image.src=photo.url;
+  image.alt=`${restaurant.name}: ${photo.title||cuisineLabel(state.cuisine)}`;
+  $('#photo-gallery-count').textContent=`${state.galleryIndex+1} / ${gallery.length}`;
+  const source=$('#photo-gallery-source');
+  source.href=photo.source;
+  source.textContent=`${photo.label} · ${(galleryTranslations[currentLanguage]||galleryTranslations.en).source}`;
+  source.title=photo.title||photo.label;
+  $('#photo-gallery-thumbnails').innerHTML=gallery.map((item,index)=>`<button type="button" data-gallery-index="${index}" class="${index===state.galleryIndex?'active':''}" aria-label="${escapeHtml((galleryTranslations[currentLanguage]||galleryTranslations.en).choose)} ${index+1}"${index===state.galleryIndex?' aria-current="true"':''}><img src="${escapeHtml(item.url)}" alt="" loading="lazy"></button>`).join('');
+  $('#photo-gallery-previous').disabled=gallery.length<2;
+  $('#photo-gallery-next').disabled=gallery.length<2;
+}
+
+function openPhotoGallery(restaurant=state.selected,startIndex=0){
+  const gallery=restaurantGallery(restaurant);
+  if(!restaurant||!gallery.length)return;
+  state.galleryRestaurant=restaurant;
+  state.galleryIndex=Math.max(0,Math.min(startIndex,gallery.length-1));
+  $('#photo-gallery-title').textContent=restaurant.name;
+  renderGalleryPhoto();
+  if(typeof photoGalleryDialog.showModal==='function')photoGalleryDialog.showModal();
+  else photoGalleryDialog.setAttribute('open','');
+}
+
+function closePhotoGallery(){
+  if(typeof photoGalleryDialog.close==='function'&&photoGalleryDialog.open)photoGalleryDialog.close();
+  else photoGalleryDialog.removeAttribute('open');
+}
+
+function cycleGallery(direction){
+  const gallery=restaurantGallery(state.galleryRestaurant);
+  if(gallery.length<2)return;
+  state.galleryIndex=(state.galleryIndex+direction+gallery.length)%gallery.length;
+  renderGalleryPhoto();
+}
+
 function renderPlaceDetails(restaurant){
   const tags=restaurant.tags;
   const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
   const cuisine=tags.cuisine?tags.cuisine.replaceAll(';',' · ').replaceAll('_',' '):cuisineLabel(state.cuisine);
   const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
-  const illustration=$('#place-illustration'),photo=$('#place-photo'),emojiNode=$('#place-emoji'),source=$('#place-photo-source');
+  const illustration=$('#place-illustration'),photo=$('#place-photo'),emojiNode=$('#place-emoji'),source=$('#place-photo-source'),galleryHint=$('#photo-gallery-hint');
   emojiNode.textContent=emoji;
   photo.dataset.place=restaurant.id;
   photo.onload=()=>{if(photo.dataset.place===restaurant.id)illustration.classList.add('photo-loaded');};
-  photo.onerror=()=>{if(photo.dataset.place===restaurant.id){restaurant.photo=null;photo.hidden=true;source.hidden=true;emojiNode.hidden=false;illustration.classList.remove('has-photo','photo-loaded');}};
+  photo.onerror=()=>{if(photo.dataset.place===restaurant.id){restaurant.photo=null;photo.hidden=true;source.hidden=true;galleryHint.hidden=true;emojiNode.hidden=false;illustration.classList.remove('has-photo','photo-loaded');illustration.removeAttribute('role');illustration.removeAttribute('tabindex');illustration.removeAttribute('aria-label');}};
   if(restaurant.photo){
     illustration.classList.add('has-photo');
     illustration.classList.remove('photo-loaded');
+    illustration.setAttribute('role','button');
+    illustration.setAttribute('tabindex','0');
+    illustration.setAttribute('aria-label',`${(galleryTranslations[currentLanguage]||galleryTranslations.en).view}: ${restaurant.name}`);
     photo.src=restaurant.photo.url;
     if(photo.complete&&photo.naturalWidth)illustration.classList.add('photo-loaded');
     photo.hidden=false;
@@ -266,12 +339,17 @@ function renderPlaceDetails(restaurant){
     source.textContent=restaurant.photo.label;
     source.title=restaurant.photo.title||restaurant.photo.label;
     source.hidden=false;
+    galleryHint.hidden=false;
   }else{
     photo.removeAttribute('src');
     photo.hidden=true;
     source.hidden=true;
+    galleryHint.hidden=true;
     emojiNode.hidden=false;
     illustration.classList.remove('has-photo','photo-loaded');
+    illustration.removeAttribute('role');
+    illustration.removeAttribute('tabindex');
+    illustration.removeAttribute('aria-label');
   }
   const placeName=$('#place-name');
   placeName.textContent=restaurant.name;
@@ -387,7 +465,7 @@ function renderPlaces(){
     updateMapArrows();
     return;
   }
-  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';const photo=restaurant.photo?`<img class="place-card-photo" src="${escapeHtml(restaurant.photo.url)}" alt="" loading="lazy">`:'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}">${photo}<strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
+  places.innerHTML=state.restaurants.map((restaurant,index)=>{const delivery=restaurant.tags.delivery==='yes'||restaurant.tags.delivery==='only'?tr('deliveryShort'):tr('checkDelivery');const cuisine=restaurant.tags.cuisine?.replaceAll(';',' · ')||cuisineLabel(state.cuisine);const active=restaurant.id===state.selected?.id?' active':'';const galleryLabel=(galleryTranslations[currentLanguage]||galleryTranslations.en).view;const photo=restaurant.photo?`<img class="place-card-photo" data-open-gallery src="${escapeHtml(restaurant.photo.url)}" alt="${escapeHtml(`${galleryLabel}: ${restaurant.name}`)}" loading="lazy">`:'';return `<button class="place-card${active}" type="button" data-place="${restaurant.id}">${photo}<strong>${index+1}. ${escapeHtml(restaurant.name)}</strong><span>${escapeHtml(tr('kmAway',{distance:restaurant.distance.toFixed(1)}))} · ${escapeHtml(cuisine)} · ${escapeHtml(delivery)}</span></button>`;}).join('');
   updateMapArrows();
 }
 
@@ -477,11 +555,25 @@ $('#new-round').addEventListener('click',()=>{
 $('#ramen-close').addEventListener('click',closeRamenDialog);
 $('#ramen-continue').addEventListener('click',closeRamenDialog);
 
+$('#place-illustration').addEventListener('click',(event)=>{if(!event.target.closest('a'))openPhotoGallery(state.selected);});
+$('#place-illustration').addEventListener('keydown',(event)=>{if((event.key==='Enter'||event.key===' ')&&!event.target.closest('a')){event.preventDefault();openPhotoGallery(state.selected);}});
+
 $('#places').addEventListener('click',(event)=>{
   const card=event.target.closest('[data-place]');
-  if(card){const restaurant=state.restaurants.find((item)=>item.id===card.dataset.place);if(restaurant)selectPlace(restaurant);}
+  if(card){
+    const restaurant=state.restaurants.find((item)=>item.id===card.dataset.place);
+    if(event.target.closest('[data-open-gallery]')){event.preventDefault();openPhotoGallery(restaurant);return;}
+    if(restaurant)selectPlace(restaurant);
+  }
 });
 $('#places').addEventListener('error',(event)=>{if(event.target.classList?.contains('place-card-photo'))event.target.hidden=true;},true);
+
+$('#photo-gallery-close').addEventListener('click',closePhotoGallery);
+$('#photo-gallery-previous').addEventListener('click',()=>cycleGallery(-1));
+$('#photo-gallery-next').addEventListener('click',()=>cycleGallery(1));
+$('#photo-gallery-thumbnails').addEventListener('click',(event)=>{const button=event.target.closest('[data-gallery-index]');if(button){state.galleryIndex=Number(button.dataset.galleryIndex);renderGalleryPhoto();}});
+photoGalleryDialog.addEventListener('click',(event)=>{if(event.target===photoGalleryDialog)closePhotoGallery();});
+photoGalleryDialog.addEventListener('keydown',(event)=>{if(event.key==='ArrowLeft')cycleGallery(-1);if(event.key==='ArrowRight')cycleGallery(1);});
 
 $('#previous-place').addEventListener('click',()=>cyclePlace(-1));
 $('#next-place').addEventListener('click',()=>cyclePlace(1));
