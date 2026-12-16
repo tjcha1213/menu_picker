@@ -201,6 +201,26 @@ function initMap(){
   state.map.on('blur',()=>state.map.scrollWheelZoom.disable());
 }
 
+function fitPlaceName(placeName){
+  const details=placeName.closest('.place-details');
+  placeName.style.removeProperty('font-size');
+  placeName.classList.remove('fitted-name');
+  details?.classList.remove('compact-name');
+  const compactHeight=window.matchMedia('(max-width: 650px)').matches?64:56;
+  const startingSize=parseFloat(getComputedStyle(placeName).fontSize);
+  if(placeName.scrollHeight<=compactHeight)return;
+  placeName.classList.add('fitted-name');
+  details?.classList.add('compact-name');
+  let low=16,high=startingSize;
+  for(let step=0;step<8;step+=1){
+    const size=(low+high)/2;
+    placeName.style.fontSize=`${size}px`;
+    if(placeName.scrollHeight>compactHeight)high=size;
+    else low=size;
+  }
+  placeName.style.fontSize=`${low}px`;
+}
+
 function renderPlaceDetails(restaurant){
   const tags=restaurant.tags;
   const address=[[tags['addr:housenumber'],tags['addr:street']].filter(Boolean).join(' '),tags['addr:city']].filter(Boolean).join(', ');
@@ -208,10 +228,9 @@ function renderPlaceDetails(restaurant){
   const emoji={Pizza:'🍕',Japanese:'🍣',Mexican:'🌮',Indian:'🍛',Thai:'🍜',Chinese:'🥟',Burgers:'🍔',Mediterranean:'🫒'}[state.cuisine.name]||'🍽️';
   $('#place-illustration').textContent=emoji;
   const placeName=$('#place-name');
-  const nameLength=[...restaurant.name].length;
   placeName.textContent=restaurant.name;
-  placeName.classList.toggle('long-name',nameLength>22&&nameLength<=38);
-  placeName.classList.toggle('very-long-name',nameLength>38);
+  fitPlaceName(placeName);
+  document.fonts?.ready.then(()=>fitPlaceName(placeName));
   $('#place-description').textContent=address||tr('nearbyServing',{cuisine});
   const deliveryStatus=tags.delivery==='only'?tr('deliveryOnly'):tags.delivery==='yes'?tr('available'):tr('confirm');
   const details=[[tr('cuisine'),cuisine],[tr('distance'),tr('kmAway',{distance:restaurant.distance.toFixed(1)})],[tr('delivery'),deliveryStatus],tags.opening_hours&&[tr('hours'),tags.opening_hours]].filter(Boolean);
@@ -416,4 +435,9 @@ $('#next-place').addEventListener('click',()=>cyclePlace(1));
 $('#select-place').addEventListener('click',notifyTJ);
 $('#notification-retry').addEventListener('click',notifyTJ);
 languageSelect.addEventListener('change',()=>{currentLanguage=languageSelect.value;applyLanguage();});
+let placeNameResizeTimer;
+window.addEventListener('resize',()=>{
+  clearTimeout(placeNameResizeTimer);
+  placeNameResizeTimer=setTimeout(()=>{if(state.selected)fitPlaceName($('#place-name'));},120);
+});
 applyLanguage(false);
