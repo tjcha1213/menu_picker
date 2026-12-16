@@ -9,7 +9,7 @@ A minimal, responsive cuisine wheel that helps indecisive people find dinner nea
 - Up to 40 nearby restaurants matching the selected cuisine, with delivery status shown when available
 - Interactive restaurant map and a one-click new round
 - GitHub issue notification when a restaurant is selected
-- Yelp rating and reviewer count for the selected restaurant
+- Google Maps rating and rating count for the selected restaurant
 - Verified localized restaurant names when available, with server-side phonetic transliteration for otherwise non-Latin names
 - Responsive desktop and mobile layouts
 - No build step; map and restaurant discovery use OpenStreetMap services
@@ -23,11 +23,13 @@ write** permission. Never expose this token in browser code or commit it.
 
 ## Restaurant review setup
 
-The review endpoint runs as a Vercel Function in `api/reviews.mjs`. Create a Yelp
-Places app, then add its private server-side key to the Vercel project as
-`YELP_API_KEY`. Keep it out of browser code. Ratings are displayed only when
-Yelp returns a nearby name-matched restaurant; the interface never generates
-fallback scores. Yelp results are cached for no more than 24 hours.
+The rating endpoint runs as a Vercel Function in `api/reviews.mjs`. Enable Places
+API (New) in Google Cloud, then add its private server-side key to the Vercel
+project as `GOOGLE_PLACES_API_KEY`. Keep it out of browser code. Ratings appear
+only when Google Maps returns a nearby name-matched restaurant; the interface
+never generates fallback scores. Google Maps content is fetched on demand and
+is not persisted by the server. Set a Google Cloud quota and billing alert before
+production use; rating fields use the Text Search Enterprise SKU.
 
 ## International restaurant names
 
