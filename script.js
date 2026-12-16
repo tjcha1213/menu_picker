@@ -92,11 +92,18 @@ async function hydrateMissingPhoneticNames(restaurants){
   const missing=restaurants.filter((restaurant)=>nonLatinText.test(restaurant.name)&&!restaurant.generatedPhonetic&&!restaurant.phoneticRequested);
   if(!missing.length)return false;
   missing.forEach((restaurant)=>{restaurant.phoneticRequested=true;});
+  let changed=false;
+  missing.filter((restaurant)=>/[\uac00-\ud7a3]/.test(restaurant.name)).forEach((restaurant)=>{
+    restaurant.generatedPhonetic=romanizeKoreanName(restaurant.name);
+    changed=Boolean(restaurant.generatedPhonetic)||changed;
+  });
+  const remoteNames=missing.filter((restaurant)=>!restaurant.generatedPhonetic);
+  if(!remoteNames.length)return changed;
   try{
     const response=await fetch(ROMANIZE_ENDPOINT,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({restaurants:missing.map((restaurant)=>({
+      body:JSON.stringify({restaurants:remoteNames.map((restaurant)=>({
         id:restaurant.id,
         name:restaurant.name,
         lat:restaurant.lat,
@@ -104,17 +111,28 @@ async function hydrateMissingPhoneticNames(restaurants){
         language:restaurantNameLanguage(restaurant)
       }))})
     });
-    if(!response.ok)return false;
+    if(!response.ok)return changed;
     const data=await response.json();
-    let changed=false;
-    missing.forEach((restaurant)=>{
+    remoteNames.forEach((restaurant)=>{
       const phonetic=String(data.names?.[restaurant.id]||'').trim();
       if(!phonetic)return;
       restaurant.generatedPhonetic=phonetic;
       changed=true;
     });
     return changed;
-  }catch{return false;}
+  }catch{return changed;}
+}
+
+function romanizeKoreanName(value){
+  const initials=['g','kk','n','d','tt','r','m','b','pp','s','ss','','j','jj','ch','k','t','p','h'];
+  const vowels=['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
+  const finals=['','k','k','ks','n','nj','nh','t','l','lk','lm','lb','ls','lt','lp','lh','m','p','ps','t','t','ng','t','t','k','t','p','h'];
+  const romanized=Array.from(value).map((character)=>{
+    const code=character.codePointAt(0)-0xac00;
+    if(code<0||code>11171)return character;
+    return `${initials[Math.floor(code/588)]}${vowels[Math.floor((code%588)/28)]}${finals[code%28]}`;
+  }).join('').replace(/\s+/g,' ').trim();
+  return romanized?romanized.charAt(0).toUpperCase()+romanized.slice(1):'';
 }
 
 function restaurantNameLanguage(restaurant){
