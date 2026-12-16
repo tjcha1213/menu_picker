@@ -19,6 +19,7 @@ const translations={
 };
 
 const cuisineTranslations={en:{Pizza:'Pizza',Japanese:'Japanese',Mexican:'Mexican',Indian:'Indian',Thai:'Thai',Chinese:'Chinese',Burgers:'Burgers',Mediterranean:'Mediterranean'},es:{Pizza:'Pizza',Japanese:'Japonesa',Mexican:'Mexicana',Indian:'India',Thai:'Tailandesa',Chinese:'China',Burgers:'Hamburguesas',Mediterranean:'Mediterránea'},zh:{Pizza:'披萨',Japanese:'日本料理',Mexican:'墨西哥菜',Indian:'印度菜',Thai:'泰国菜',Chinese:'中餐',Burgers:'汉堡',Mediterranean:'地中海菜'},ko:{Pizza:'피자',Japanese:'일식',Mexican:'멕시코 음식',Indian:'인도 음식',Thai:'태국 음식',Chinese:'중식',Burgers:'버거',Mediterranean:'지중해 음식'},fr:{Pizza:'Pizza',Japanese:'Japonais',Mexican:'Mexicain',Indian:'Indien',Thai:'Thaï',Chinese:'Chinois',Burgers:'Burgers',Mediterranean:'Méditerranéen'},ja:{Pizza:'ピザ',Japanese:'和食',Mexican:'メキシコ料理',Indian:'インド料理',Thai:'タイ料理',Chinese:'中華料理',Burgers:'ハンバーガー',Mediterranean:'地中海料理'}};
+const photoNotes={en:'Food photos illustrate the selected cuisine and may not show this restaurant’s exact menu.',es:'Las fotos ilustran la cocina seleccionada y pueden no mostrar el menú exacto del restaurante.',zh:'食物照片仅展示所选菜系，可能并非该餐厅的实际菜品。',ko:'음식 사진은 선택한 음식 종류의 예시이며 해당 식당의 실제 메뉴와 다를 수 있습니다.',fr:'Les photos illustrent la cuisine choisie et peuvent ne pas montrer le menu exact du restaurant.',ja:'料理写真は選択したジャンルのイメージで、店舗の実際のメニューとは異なる場合があります。'};
 
 let currentLanguage=(()=>{try{return translations[localStorage.getItem('roulette-language')]?localStorage.getItem('roulette-language'):'en';}catch{return'en';}})();
 function tr(key,values={}){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,value),translations[currentLanguage][key]||translations.en[key]||key);}
@@ -26,7 +27,7 @@ function cuisineLabel(cuisine){return cuisineTranslations[currentLanguage][cuisi
 function setResultTitle(cuisine){const title=$('#result-title'),label=cuisineLabel(cuisine);title.textContent=label;title.classList.toggle('long-title',cuisine.name==='Mediterranean'||[...label].length>10);}
 
 const state={location:null,cuisine:null,restaurants:[],selected:null,map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0};
-const restaurantPhotoCache=new Map();
+const cuisinePhotoCache=new Map();
 const $=(selector)=>document.querySelector(selector);
 const locationForm=$('#location-form');
 const locationInput=$('#location-input');
@@ -80,6 +81,7 @@ function applyLanguage(persist=true){
   $('#alerted-message .eyebrow').textContent=tr('decided');
   $('#notification-retry').textContent=tr('retry');
   $('.source-note').textContent=tr('source');
+  $('.photo-note').textContent=photoNotes[currentLanguage]||photoNotes.en;
   $('#ramen-close').setAttribute('aria-label',tr('close'));
   $('.ramen-dialog .eyebrow').textContent=tr('japaneseAgain');
   $('#ramen-title').textContent=tr('noRamen');
@@ -189,55 +191,25 @@ async function fetchRestaurants(cuisine){
   return restaurants;
 }
 
-function commonsPhoto(filename){
-  const clean=filename.replace(/^File:/i,'').trim();
-  if(!clean)return null;
-  return{url:`https://commons.wikimedia.org/wiki/Special:Redirect/file/${encodeURIComponent(clean)}?width=720`,source:`https://commons.wikimedia.org/wiki/File:${encodeURIComponent(clean.replaceAll(' ','_'))}`,label:'Wikimedia Commons'};
-}
-
-function taggedPhoto(tags){
-  const value=String(tags.image||tags.wikimedia_commons||'').split(';')[0].trim();
-  if(!value)return null;
-  if(/^File:/i.test(value))return commonsPhoto(value);
-  const commonsFile=value.match(/commons\.wikimedia\.org\/wiki\/(?:File:|Special:Redirect\/file\/)([^?]+)/i);
-  if(commonsFile)return commonsPhoto(decodeURIComponent(commonsFile[1]));
-  if(!/^https?:\/\//i.test(value))return null;
-  try{return{url:value,source:value,label:new URL(value).hostname.replace(/^www\./,'')};}catch{return null;}
-}
-
-function applyTaggedPhotos(restaurants){
-  restaurants.forEach((restaurant)=>{restaurant.photo=taggedPhoto(restaurant.tags)||restaurant.photo||null;});
-}
-
-async function hydrateWikidataPhotos(restaurants){
-  const pending=new Map();
-  let changed=false;
-  restaurants.forEach((restaurant)=>{
-    if(restaurant.photo)return;
-    const qid=String(restaurant.tags.wikidata||restaurant.tags['brand:wikidata']||restaurant.tags['operator:wikidata']||'').split(';')[0].trim().toUpperCase();
-    if(!/^Q\d+$/.test(qid))return;
-    if(restaurantPhotoCache.has(qid)){restaurant.photo=restaurantPhotoCache.get(qid);if(restaurant.photo)changed=true;return;}
-    if(!pending.has(qid))pending.set(qid,[]);
-    pending.get(qid).push(restaurant);
-  });
-  const ids=[...pending.keys()];
-  for(let offset=0;offset<ids.length;offset+=50){
-    const batch=ids.slice(offset,offset+50);
+async function hydrateCuisineFoodPhotos(restaurants,cuisine){
+  const searchTerms={Pizza:'pizza food dish',Japanese:'Japanese food sushi ramen',Mexican:'Mexican food tacos',Indian:'Indian food curry',Thai:'Thai food dish',Chinese:'Chinese food dumplings',Burgers:'hamburger food dish',Mediterranean:'Mediterranean food mezze'};
+  const cacheKey=cuisine.name;
+  let photos=cuisinePhotoCache.get(cacheKey);
+  if(!photos){
     try{
-      const url=new URL('https://www.wikidata.org/w/api.php');
-      url.search=new URLSearchParams({action:'wbgetentities',ids:batch.join('|'),props:'claims',format:'json',origin:'*'});
+      const url=new URL('https://api.openverse.org/v1/images/');
+      url.search=new URLSearchParams({q:searchTerms[cacheKey]||`${cacheKey} food dish`,page_size:'20',license_type:'commercial'});
       const response=await fetch(url);
-      if(!response.ok)continue;
+      if(!response.ok)return false;
       const data=await response.json();
-      batch.forEach((qid)=>{
-        const filename=data.entities?.[qid]?.claims?.P18?.[0]?.mainsnak?.datavalue?.value;
-        const photo=filename?commonsPhoto(filename):null;
-        restaurantPhotoCache.set(qid,photo);
-        pending.get(qid).forEach((restaurant)=>{restaurant.photo=photo;if(photo)changed=true;});
-      });
-    }catch{/* Photos are optional; keep the cuisine illustration. */}
+      const excluded=/\b(logo|icon|map|flag|diagram|chart|sign|building|exterior|interior|restaurant)\b/i;
+      photos=(data.results||[]).filter((image)=>image.thumbnail&&image.foreign_landing_url&&!excluded.test(image.title||'')).map((image)=>({url:image.thumbnail,source:image.foreign_landing_url,label:`${image.creator||'Food photo'} · ${(image.license||'CC').toUpperCase()}`,title:image.title||'Cuisine food photo'})).slice(0,12);
+      cuisinePhotoCache.set(cacheKey,photos);
+    }catch{return false;}
   }
-  return changed;
+  if(!photos.length)return false;
+  restaurants.forEach((restaurant,index)=>{restaurant.photo=photos[index%photos.length];});
+  return true;
 }
 
 function mapIcon(content,type='place'){
@@ -292,6 +264,7 @@ function renderPlaceDetails(restaurant){
     emojiNode.hidden=true;
     source.href=restaurant.photo.source;
     source.textContent=restaurant.photo.label;
+    source.title=restaurant.photo.title||restaurant.photo.label;
     source.hidden=false;
   }else{
     photo.removeAttribute('src');
@@ -435,10 +408,9 @@ async function showCuisine(cuisine){
     const restaurants=await fetchRestaurants(cuisine);
     if(requestId!==state.requestId)return;
     state.restaurants=restaurants;
-    applyTaggedPhotos(restaurants);
     renderMap();renderPlaces();
     if(restaurants.length)selectPlace(restaurants[0]);
-    hydrateWikidataPhotos(restaurants).then((changed)=>{
+    hydrateCuisineFoodPhotos(restaurants,cuisine).then((changed)=>{
       if(!changed||requestId!==state.requestId)return;
       const previousScroll=$('#places').scrollLeft;
       renderPlaces();
