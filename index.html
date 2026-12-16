@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&family=Noto+Sans+KR:wght@400;500;600;700;800&family=Noto+Serif+KR:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="minimal.css?v=24">
+  <link rel="stylesheet" href="minimal.css?v=25">
 </head>
 <body>
   <header>
@@ -135,7 +135,7 @@
     <div class="photo-gallery-stage">
       <button class="photo-gallery-arrow photo-gallery-previous" id="photo-gallery-previous" type="button" aria-label="Previous photo"><span aria-hidden="true">‹</span></button>
       <figure>
-        <img id="photo-gallery-image" alt="">
+        <img id="photo-gallery-image" alt="" draggable="false">
         <figcaption>
           <span id="photo-gallery-count">1 / 1</span>
           <a id="photo-gallery-source" target="_blank" rel="noopener noreferrer">View photo source</a>
@@ -148,6 +148,6 @@
   </dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="script.js?v=28"></script>
+  <script src="script.js?v=29"></script>
 </body>
 </html>

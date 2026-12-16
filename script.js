@@ -192,7 +192,6 @@ function applyLanguage(persist=true){
   $('#photo-gallery-thumbnails').setAttribute('aria-label',galleryText.choose);
   $('#photo-gallery-source').textContent=galleryText.source;
   $('#photo-gallery-note').textContent=galleryText.note;
-  $('#photo-gallery-hint').textContent=galleryText.view;
   if(photoGalleryDialog.open&&state.galleryRestaurant)renderGalleryPhoto();
   if(!state.location)locationStatus.textContent=tr('setThenSpin');
   else if($('#map-screen').hidden)locationStatus.textContent=tr('readyNear',{place:state.location.label.split(',').slice(0,2).join(',')});
@@ -403,6 +402,21 @@ function cycleGallery(direction){
   if(gallery.length<2)return;
   state.galleryIndex=(state.galleryIndex+direction+gallery.length)%gallery.length;
   renderGalleryPhoto();
+}
+
+let galleryTouchStart=null;
+function startGallerySwipe(event){
+  if(event.touches.length!==1){galleryTouchStart=null;return;}
+  galleryTouchStart={x:event.touches[0].clientX,y:event.touches[0].clientY};
+}
+
+function finishGallerySwipe(event){
+  if(!galleryTouchStart||!event.changedTouches.length)return;
+  const dx=event.changedTouches[0].clientX-galleryTouchStart.x;
+  const dy=event.changedTouches[0].clientY-galleryTouchStart.y;
+  galleryTouchStart=null;
+  if(Math.abs(dx)<45||Math.abs(dx)<=Math.abs(dy)*1.15)return;
+  cycleGallery(dx<0?1:-1);
 }
 
 function renderReviewSummary(restaurant){
@@ -713,6 +727,9 @@ $('#places').addEventListener('error',(event)=>{if(event.target.classList?.conta
 $('#photo-gallery-close').addEventListener('click',closePhotoGallery);
 $('#photo-gallery-previous').addEventListener('click',()=>cycleGallery(-1));
 $('#photo-gallery-next').addEventListener('click',()=>cycleGallery(1));
+$('#photo-gallery-image').addEventListener('touchstart',startGallerySwipe,{passive:true});
+$('#photo-gallery-image').addEventListener('touchend',finishGallerySwipe,{passive:true});
+$('#photo-gallery-image').addEventListener('touchcancel',()=>{galleryTouchStart=null;},{passive:true});
 $('#photo-gallery-thumbnails').addEventListener('click',(event)=>{const button=event.target.closest('[data-gallery-index]');if(button){state.galleryIndex=Number(button.dataset.galleryIndex);renderGalleryPhoto();}});
 photoGalleryDialog.addEventListener('click',(event)=>{if(event.target===photoGalleryDialog)closePhotoGallery();});
 photoGalleryDialog.addEventListener('keydown',(event)=>{if(event.key==='ArrowLeft')cycleGallery(-1);if(event.key==='ArrowRight')cycleGallery(1);});
