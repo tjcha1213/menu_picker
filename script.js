@@ -23,6 +23,7 @@ const cuisineTranslations={en:{Pizza:'Pizza',Japanese:'Japanese',Mexican:'Mexica
 let currentLanguage=(()=>{try{return translations[localStorage.getItem('roulette-language')]?localStorage.getItem('roulette-language'):'en';}catch{return'en';}})();
 function tr(key,values={}){return Object.entries(values).reduce((text,[name,value])=>text.replaceAll(`{${name}}`,value),translations[currentLanguage][key]||translations.en[key]||key);}
 function cuisineLabel(cuisine){return cuisineTranslations[currentLanguage][cuisine.name||cuisine]||cuisine.name||cuisine;}
+function setResultTitle(cuisine){const title=$('#result-title'),label=cuisineLabel(cuisine);title.textContent=label;title.classList.toggle('long-title',cuisine.name==='Mediterranean'||[...label].length>10);}
 
 const state={location:null,cuisine:null,restaurants:[],selected:null,map:null,locationMarker:null,markers:new Map(),rotation:0,requestId:0};
 const $=(selector)=>document.querySelector(selector);
@@ -84,7 +85,7 @@ function applyLanguage(persist=true){
   else if($('#map-screen').hidden)locationStatus.textContent=tr('readyNear',{place:state.location.label.split(',').slice(0,2).join(',')});
   if(!state.selected){$('#place-name').textContent=tr('choosePlace');$('#place-description').textContent=tr('tapDetails');}
   if(state.cuisine){
-    $('#result-title').textContent=cuisineLabel(state.cuisine);
+    setResultTitle(state.cuisine);
     $('#result-subtitle').textContent=$('#map-loading').hidden?(state.restaurants.length?tr('nearbyPlace',{count:state.restaurants.length,places:tr(state.restaurants.length===1?'place':'places'),cuisine:cuisineLabel(state.cuisine).toLowerCase()}):tr('noMatching')):tr('findingMore');
     renderPlaces();
     if(state.selected)renderPlaceDetails(state.selected);
@@ -305,7 +306,7 @@ function renderPlaces(){
 async function showCuisine(cuisine){
   const requestId=++state.requestId;
   state.cuisine=cuisine;
-  $('#result-title').textContent=cuisineLabel(cuisine);
+  setResultTitle(cuisine);
   $('#result-subtitle').textContent=tr('findingMore');
   $('#wheel-screen').hidden=true;
   $('#map-screen').hidden=false;
