@@ -1,10 +1,12 @@
 import KuroshiroPackage from 'kuroshiro';
 import KuromojiAnalyzerPackage from 'kuroshiro-analyzer-kuromoji';
+import {transliterate} from 'transliteration';
 
 const allowedOrigins=new Set(['https://tjcha1213.github.io']);
 const recentRequests=new Map();
 const nameCache=new Map();
-const japaneseText=/[\u3040-\u30ff\u3400-\u9fff]/;
+const nonLatinText=/[\u0370-\u052f\u0530-\u08ff\u0900-\u0fff\u1100-\u11ff\u2d00-\u2dff\u3040-\u30ff\u3100-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]/i;
+const japaneseKana=/[\u3040-\u30ff]/;
 const Kuroshiro=KuroshiroPackage.default||KuroshiroPackage;
 const KuromojiAnalyzer=KuromojiAnalyzerPackage.default||KuromojiAnalyzerPackage;
 const kuroshiro=new Kuroshiro();
@@ -38,11 +40,18 @@ function analyzer(){
 
 function cleanRomanization(value){
   return String(value||'')
+    .replace(/`/g,"'")
     .replace(/\s+/g,' ')
     .replace(/\s+([,.'’\-])/g,'$1')
     .replace(/([('’\-])\s+/g,'$1')
     .trim()
+    .toLocaleLowerCase()
     .replace(/(^|[\s('’\-])([a-z])/g,(_,separator,letter)=>`${separator}${letter.toUpperCase()}`);
+}
+
+function isJapanese(restaurant){
+  if(restaurant.language==='ja'||japaneseKana.test(restaurant.name))return true;
+  return Number.isFinite(restaurant.lat)&&Number.isFinite(restaurant.lon)&&restaurant.lat>=24&&restaurant.lat<=46&&restaurant.lon>=122&&restaurant.lon<=146;
 }
 
 export function OPTIONS(request){
@@ -68,25 +77,31 @@ export async function POST(request){
 
   const restaurants=input.restaurants.map((restaurant)=>({
     id:typeof restaurant?.id==='string'?restaurant.id.trim().slice(0,100):'',
-    name:typeof restaurant?.name==='string'?restaurant.name.trim().slice(0,140):''
-  })).filter((restaurant)=>restaurant.id&&restaurant.name&&japaneseText.test(restaurant.name));
+    name:typeof restaurant?.name==='string'?restaurant.name.trim().slice(0,140):'',
+    language:typeof restaurant?.language==='string'?restaurant.language.trim().slice(0,12).toLocaleLowerCase():'',
+    lat:Number(restaurant?.lat),
+    lon:Number(restaurant?.lon)
+  })).filter((restaurant)=>restaurant.id&&restaurant.name&&nonLatinText.test(restaurant.name));
   if(!restaurants.length)return response({names:{}},200,origin,'public, s-maxage=604800');
 
   try{
-    const converter=await analyzer();
     const names={};
     for(const restaurant of restaurants){
-      let phonetic=nameCache.get(restaurant.name);
+      const japanese=isJapanese(restaurant);
+      const cacheKey=`${japanese?'ja':restaurant.language||'other'}:${restaurant.name}`;
+      let phonetic=nameCache.get(cacheKey);
       if(phonetic===undefined){
-        const converted=await converter.convert(restaurant.name,{to:'romaji',mode:'spaced',romajiSystem:'hepburn'});
+        const converted=japanese
+          ?await (await analyzer()).convert(restaurant.name,{to:'romaji',mode:'spaced',romajiSystem:'hepburn'})
+          :transliterate(restaurant.name);
         phonetic=cleanRomanization(converted);
-        if(!phonetic||japaneseText.test(phonetic)||phonetic.toLocaleLowerCase()===restaurant.name.toLocaleLowerCase())phonetic='';
-        nameCache.set(restaurant.name,phonetic);
+        if(!phonetic||nonLatinText.test(phonetic)||phonetic.toLocaleLowerCase()===restaurant.name.toLocaleLowerCase())phonetic='';
+        nameCache.set(cacheKey,phonetic);
       }
       if(phonetic)names[restaurant.id]=phonetic;
     }
     return response({names},200,origin,'public, s-maxage=604800, stale-while-revalidate=2592000');
   }catch{
-    return response({error:'Japanese name conversion is temporarily unavailable.'},503,origin);
+    return response({error:'Restaurant name conversion is temporarily unavailable.'},503,origin);
   }
 }

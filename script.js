@@ -88,15 +88,21 @@ function restaurantDisplayName(restaurant){
 }
 
 async function hydrateMissingPhoneticNames(restaurants){
-  const japaneseText=/[\u3040-\u30ff\u3400-\u9fff]/;
-  const missing=restaurants.filter((restaurant)=>japaneseText.test(restaurant.name)&&!restaurant.generatedPhonetic&&!restaurant.phoneticRequested);
+  const nonLatinText=/[\u0370-\u052f\u0530-\u08ff\u0900-\u0fff\u1100-\u11ff\u2d00-\u2dff\u3040-\u30ff\u3100-\u318f\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff]/i;
+  const missing=restaurants.filter((restaurant)=>nonLatinText.test(restaurant.name)&&!restaurant.generatedPhonetic&&!restaurant.phoneticRequested);
   if(!missing.length)return false;
   missing.forEach((restaurant)=>{restaurant.phoneticRequested=true;});
   try{
     const response=await fetch(ROMANIZE_ENDPOINT,{
       method:'POST',
       headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({restaurants:missing.map(({id,name})=>({id,name}))})
+      body:JSON.stringify({restaurants:missing.map((restaurant)=>({
+        id:restaurant.id,
+        name:restaurant.name,
+        lat:restaurant.lat,
+        lon:restaurant.lon,
+        language:restaurantNameLanguage(restaurant)
+      }))})
     });
     if(!response.ok)return false;
     const data=await response.json();
@@ -109,6 +115,21 @@ async function hydrateMissingPhoneticNames(restaurants){
     });
     return changed;
   }catch{return false;}
+}
+
+function restaurantNameLanguage(restaurant){
+  const name=restaurant.name||'',tags=restaurant.tags||{};
+  const taggedLanguages=['ja','zh','ko','ar','he','ru','uk','el','th','hi','bn','ka','hy'];
+  const tagged=taggedLanguages.find((language)=>tags[`name:${language}`]===name);
+  if(tagged)return tagged;
+  if(/[\u3040-\u30ff]/.test(name))return'ja';
+  if(/[\uac00-\ud7af\u1100-\u11ff]/.test(name))return'ko';
+  if(/[\u0600-\u06ff]/.test(name))return'ar';
+  if(/[\u0590-\u05ff]/.test(name))return'he';
+  if(/[\u0400-\u052f]/.test(name))return'ru';
+  if(/[\u0370-\u03ff]/.test(name))return'el';
+  if(/[\u0e00-\u0e7f]/.test(name))return'th';
+  return'';
 }
 
 function applyLanguage(persist=true){

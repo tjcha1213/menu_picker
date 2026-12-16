@@ -10,7 +10,7 @@ A minimal, responsive cuisine wheel that helps indecisive people find dinner nea
 - Interactive restaurant map and a one-click new round
 - GitHub issue notification when a restaurant is selected
 - Google Places rating and reviewer count for the selected restaurant
-- Verified localized restaurant names when available, with server-side phonetic romanization for otherwise Japanese-only names
+- Verified localized restaurant names when available, with server-side phonetic transliteration for otherwise non-Latin names
 - Responsive desktop and mobile layouts
 - No build step; map and restaurant discovery use OpenStreetMap services
 
@@ -29,12 +29,14 @@ to the Vercel project as `GOOGLE_PLACES_API_KEY`. Restrict the key to the Places
 API and keep it out of browser code. Ratings are displayed only when Google
 returns a nearby verified match; the interface never generates fallback scores.
 
-## Japanese restaurant names
+## International restaurant names
 
 Restaurant names use verified localized or Latin-script names from OpenStreetMap
-when available. If a Japanese-script name has no alternate, `api/romanize.mjs`
-adds a best-effort Hepburn-style phonetic spelling in parentheses using Kuroshiro
-and Kuromoji. This fallback requires no API key.
+when available. If a restaurant name has no Latin-script alternate,
+`api/romanize.mjs` adds a best-effort phonetic spelling in parentheses. Japanese
+uses Kuroshiro and Kuromoji for context-aware Hepburn-style romanization; other
+scripts use broad Unicode transliteration. This fallback requires no
+API key.
 
 ## Local preview
 
