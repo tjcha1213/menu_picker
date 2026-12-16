@@ -299,27 +299,43 @@ async function fetchRestaurants(cuisine){
 }
 
 async function hydrateCuisineFoodPhotos(restaurants,cuisine){
+  if(!restaurants.length)return false;
   const searchTerms={Pizza:'pizza food dish',Japanese:'Japanese food sushi ramen',Mexican:'Mexican food tacos',Indian:'Indian food curry',Thai:'Thai food dish',Chinese:'Chinese food dumplings',Burgers:'hamburger food dish',Mediterranean:'Mediterranean food mezze'};
   const cacheKey=cuisine.name;
   let photos=cuisinePhotoCache.get(cacheKey);
   if(!photos){
     try{
-      const url=new URL('https://api.openverse.org/v1/images/');
-      url.search=new URLSearchParams({q:searchTerms[cacheKey]||`${cacheKey} food dish`,page_size:'20',license_type:'commercial'});
-      const response=await fetch(url);
-      if(!response.ok)return false;
-      const data=await response.json();
+      const requestedPhotos=80;
+      const pageCount=Math.ceil(requestedPhotos/20);
+      const results=[];
+      for(let page=1;page<=pageCount;page+=1){
+        const url=new URL('https://api.openverse.org/v1/images/');
+        url.search=new URLSearchParams({q:searchTerms[cacheKey]||`${cacheKey} food dish`,page_size:'20',page:String(page),license_type:'commercial'});
+        const response=await fetch(url);
+        if(!response.ok){if(page===1)return false;break;}
+        const data=await response.json();
+        results.push(...(data.results||[]));
+        if(page>=Number(data.page_count||page))break;
+      }
       const excluded=/\b(logo|icon|map|flag|diagram|chart|sign|building|exterior|interior|restaurant)\b/i;
-      photos=(data.results||[]).filter((image)=>image.thumbnail&&image.foreign_landing_url&&!excluded.test(image.title||'')).map((image)=>({url:image.thumbnail,source:image.foreign_landing_url,label:`${image.creator||'Food photo'} · ${(image.license||'CC').toUpperCase()}`,title:image.title||'Cuisine food photo'})).slice(0,12);
+      const seenPhotos=new Set();
+      photos=results.filter((image)=>{
+        if(!image.thumbnail||!image.foreign_landing_url||excluded.test(image.title||''))return false;
+        const identities=[image.id,image.url,image.thumbnail,image.foreign_landing_url].filter(Boolean).map(String);
+        if(identities.some((identity)=>seenPhotos.has(identity)))return false;
+        identities.forEach((identity)=>seenPhotos.add(identity));
+        return true;
+      }).map((image)=>({url:image.thumbnail,source:image.foreign_landing_url,label:`${image.creator||'Food photo'} · ${(image.license||'CC').toUpperCase()}`,title:image.title||'Cuisine food photo'})).slice(0,requestedPhotos);
       cuisinePhotoCache.set(cacheKey,photos);
     }catch{return false;}
   }
   if(!photos.length)return false;
-  restaurants.forEach((restaurant,index)=>{
-    const gallerySize=Math.min(5,photos.length);
-    restaurant.gallery=Array.from({length:gallerySize},(_,offset)=>photos[(index*3+offset)%photos.length]);
-    restaurant.photo=restaurant.gallery[0];
+  restaurants.forEach((restaurant)=>{restaurant.gallery=[];restaurant.photo=null;});
+  photos.forEach((photo,index)=>{
+    const restaurant=restaurants[index%restaurants.length];
+    if(restaurant.gallery.length<5)restaurant.gallery.push(photo);
   });
+  restaurants.forEach((restaurant)=>{restaurant.photo=restaurant.gallery[0]||null;});
   return true;
 }
 
