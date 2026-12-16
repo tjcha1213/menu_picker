@@ -56,7 +56,10 @@ function applyLanguage(persist=true){
   languageSelect.value=currentLanguage;
   $('#header-tagline').textContent=tr('tagline');
   $('.intro .eyebrow').textContent=tr('intro');
-  $('#wheel-title').innerHTML=`${escapeHtml(tr('question'))} <em>${escapeHtml(tr('eating'))}</em>`;
+  if(currentLanguage==='ko'){
+    const [name,...questionParts]=tr('question').split(',');
+    $('#wheel-title').innerHTML=`${escapeHtml(name)}, <span class="korean-question">${escapeHtml(questionParts.join(',').trim())} <em>${escapeHtml(tr('eating'))}</em></span>`;
+  }else $('#wheel-title').innerHTML=`${escapeHtml(tr('question'))} <em>${escapeHtml(tr('eating'))}</em>`;
   $('label[for="location-input"]').textContent=tr('deliveryLocation');
   locationInput.placeholder=tr('placeholder');
   $('#location-form button[type="submit"]').textContent=tr('setLocation');
