@@ -55,6 +55,7 @@ const photoGalleryDialog=$('#photo-gallery-dialog');
 const languageSelect=$('#language-select');
 const NOTIFY_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/notify':'https://menu-picker-notify.vercel.app/api/notify';
 const REVIEW_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/reviews':'https://menu-picker-notify.vercel.app/api/reviews';
+const ROMANIZE_ENDPOINT=window.location.hostname.endsWith('.vercel.app')?'/api/romanize':'https://menu-picker-notify.vercel.app/api/romanize';
 let notificationPending=false;
 
 function openRamenDialog(){
@@ -82,8 +83,32 @@ function restaurantDisplayName(restaurant){
   if(englishAlready)return original;
   const languageKey=currentLanguage==='zh'?'zh':currentLanguage;
   const localized=currentLanguage!=='en'&&tags[`name:${languageKey}`];
-  const phonetic=[localized,englishName,tags.int_name,tags['name:latin'],tags.romanized_name,tags['short_name:en']].find(differs);
+  const phonetic=[localized,englishName,tags.int_name,tags['name:latin'],tags.romanized_name,tags['short_name:en'],restaurant.generatedPhonetic].find(differs);
   return phonetic?`${original} (${String(phonetic).trim()})`:original;
+}
+
+async function hydrateMissingPhoneticNames(restaurants){
+  const japaneseText=/[\u3040-\u30ff\u3400-\u9fff]/;
+  const missing=restaurants.filter((restaurant)=>japaneseText.test(restaurant.name)&&!restaurant.generatedPhonetic&&!restaurant.phoneticRequested);
+  if(!missing.length)return false;
+  missing.forEach((restaurant)=>{restaurant.phoneticRequested=true;});
+  try{
+    const response=await fetch(ROMANIZE_ENDPOINT,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({restaurants:missing.map(({id,name})=>({id,name}))})
+    });
+    if(!response.ok)return false;
+    const data=await response.json();
+    let changed=false;
+    missing.forEach((restaurant)=>{
+      const phonetic=String(data.names?.[restaurant.id]||'').trim();
+      if(!phonetic)return;
+      restaurant.generatedPhonetic=phonetic;
+      changed=true;
+    });
+    return changed;
+  }catch{return false;}
 }
 
 function applyLanguage(persist=true){
@@ -579,6 +604,15 @@ async function showCuisine(cuisine){
     state.restaurants=restaurants;
     renderMap();renderPlaces();
     if(restaurants.length)selectPlace(restaurants[0]);
+    hydrateMissingPhoneticNames(restaurants).then((changed)=>{
+      if(!changed||requestId!==state.requestId)return;
+      const previousScroll=$('#places').scrollLeft;
+      renderPlaces();
+      $('#places').scrollLeft=previousScroll;
+      refreshMarkerLabels();
+      if(state.selected)renderPlaceDetails(state.selected);
+      if(state.galleryRestaurant)renderGalleryPhoto();
+    });
     hydrateCuisineFoodPhotos(restaurants,cuisine).then((changed)=>{
       if(!changed||requestId!==state.requestId)return;
       const previousScroll=$('#places').scrollLeft;
